@@ -313,8 +313,19 @@
 .teacher-application-resume {
     display: inline-block;
     margin: 6px 0 15px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
     color: #684ce0;
     font-weight: 750;
+    cursor: pointer;
+    text-align: left;
+}
+
+.teacher-application-resume:disabled {
+    cursor: wait;
+    opacity: 0.7;
 }
 
 .teacher-application-review {

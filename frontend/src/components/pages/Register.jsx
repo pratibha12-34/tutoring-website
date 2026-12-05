@@ -3,12 +3,11 @@ import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import ThemeToggle from '../ThemeToggle.jsx';
 import { API_BASE, apiRequest } from '../api.js';
-import { uploadTeacherResume } from '../fileUploads.js';
+import { MAX_TEACHER_RESUME_BYTES, uploadTeacherResume } from '../fileUploads.js';
 import ForgotPasswordHelp from '../ForgotPasswordHelp.jsx';
 import './Login.css';
 
 const Register = () => {
-    const maxResumeBytes = 10 * 1024 * 1024;
     const [form, setForm] = useState({
         username: '',
         email: '',
@@ -66,8 +65,8 @@ const Register = () => {
 
     function handleResumeSelection(event) {
         const file = event.target.files?.[0] || null;
-        if (file && file.size > maxResumeBytes) {
-            setError('Choose a file that is no larger than 10 MB.');
+        if (file && (file.size <= 0 || file.size > MAX_TEACHER_RESUME_BYTES)) {
+            setError('Choose a non-empty file that is no larger than 4 MB.');
             event.target.value = '';
             setForm((current) => ({ ...current, resumeFile: null }));
             return;
@@ -322,7 +321,7 @@ const Register = () => {
                                     required
                                 />
                             </label>
-                            <label htmlFor="register-teacher-resume">Resume (any file format; max 10 MB)
+                            <label htmlFor="register-teacher-resume">Resume (any file format; max 4 MB)
                                 <input
                                     className="registration-tuition-class"
                                     type="file"

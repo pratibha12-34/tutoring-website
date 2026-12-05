@@ -78,9 +78,9 @@ const userSchema = new mongoose.Schema({
         default: null
     },
     profilePhoto: {
-        objectKey: { type: String, trim: true, default: '' },
+        fileId: { type: String, trim: true, default: '' },
         contentType: { type: String, enum: ['image/jpeg', 'image/png', 'image/webp'] },
-        size: { type: Number, min: 1, max: 5 * 1024 * 1024 },
+        size: { type: Number, min: 1, max: 4 * 1024 * 1024 },
         uploadedAt: { type: Date }
     }
 }, { timestamps: true });

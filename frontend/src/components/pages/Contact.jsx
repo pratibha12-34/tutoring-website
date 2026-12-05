@@ -3,7 +3,7 @@ import { ArrowForward, AutoStories, EmailOutlined, Lightbulb, School } from '@mu
 import { Link } from 'react-router-dom';
 import Navbar from '../layouts/Navbar.jsx';
 import { API_BASE } from '../api.js';
-import { uploadTeacherResume } from '../fileUploads.js';
+import { MAX_TEACHER_RESUME_BYTES, uploadTeacherResume } from '../fileUploads.js';
 import Seo from '../Seo.jsx';
 import './InfoPages.css';
 
@@ -23,6 +23,18 @@ const Contact = () => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
+
+    function handleResumeSelection(event) {
+        const file = event.target.files?.[0] || null;
+        if (file && (file.size <= 0 || file.size > MAX_TEACHER_RESUME_BYTES)) {
+            setError('Choose a non-empty resume that is no larger than 4 MB.');
+            event.target.value = '';
+            setForm((current) => ({ ...current, resumeFile: null }));
+            return;
+        }
+        setError('');
+        setForm((current) => ({ ...current, resumeFile: file }));
+    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -182,8 +194,8 @@ const Contact = () => {
                                 <input id="enquiry-expected-salary" name="expectedSalary" type="number" min="0.01" step="0.01" value={form.expectedSalary} onChange={(event) => setForm((current) => ({ ...current, expectedSalary: event.target.value }))} required />
                             </label>
                         </div>
-                        <label htmlFor="enquiry-resume">Resume (any file format; max 10 MB)
-                            <input id="enquiry-resume" name="resume" type="file" onChange={(event) => setForm((current) => ({ ...current, resumeFile: event.target.files?.[0] || null }))} required />
+                        <label htmlFor="enquiry-resume">Resume (any file format; max 4 MB)
+                            <input id="enquiry-resume" name="resume" type="file" onChange={handleResumeSelection} required />
                         </label>
                     </>
                 )}

@@ -1,6 +1,6 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[1-9]\d{7,14}$/;
-const RESUME_MAX_BYTES = 10 * 1024 * 1024;
+const RESUME_MAX_BYTES = 4 * 1024 * 1024;
 const MIME_TYPE_PATTERN = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
 
 function cleanResumeFileName(value) {
@@ -33,7 +33,7 @@ function validateResumeUpload(body) {
     const size = Number(body?.size);
     if (contentType.length > 150 || !MIME_TYPE_PATTERN.test(contentType) || !fileName
         || !Number.isSafeInteger(size) || size <= 0 || size > RESUME_MAX_BYTES) {
-        return { error: 'Upload a file with a valid name and type up to 10 MB.' };
+        return { error: 'Upload a file with a valid name and type up to 4 MB.' };
     }
     return { value: { contentType, fileName, size } };
 }
@@ -66,8 +66,8 @@ function validateTeacherApplication(body, identity = {}) {
     const resumeValidation = validateResumeUpload(body?.resume);
     if (resumeValidation.error) return resumeValidation;
     const { fileName, contentType, size } = resumeValidation.value;
-    const objectKey = typeof body.resume?.objectKey === 'string' ? body.resume.objectKey : '';
-    if (!/^teacher-applications\/resumes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(objectKey)) {
+    const fileId = typeof body.resume?.fileId === 'string' ? body.resume.fileId : '';
+    if (!/^[a-f\d]{24}$/i.test(fileId)) {
         return { error: 'Upload your resume again before submitting the application.' };
     }
 
@@ -82,7 +82,7 @@ function validateTeacherApplication(body, identity = {}) {
             message,
             currentSalary: currentSalary.value,
             expectedSalary: expectedSalary.value,
-            resume: { objectKey, fileName, contentType, size }
+            resume: { fileId, fileName, contentType, size }
         }
     };
 }

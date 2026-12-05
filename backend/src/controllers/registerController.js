@@ -19,9 +19,9 @@ function matchesAdminRegistrationCode(suppliedCode, configuredCode) {
 }
 
 async function discardTeacherResume(resume) {
-    if (!resume?.objectKey) return;
+    if (!resume?.fileId) return;
     try {
-        await deleteTeacherResume(resume.objectKey);
+        await deleteTeacherResume(resume.fileId);
     } catch (error) {
         console.error('Could not remove an unlinked teacher resume:', error);
     }

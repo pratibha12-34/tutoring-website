@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AddCircle, Delete, Edit, School } from '@mui/icons-material';
 import { Link, useSearchParams } from 'react-router-dom';
-import { apiRequest } from '../api.js';
+import { apiRequest, apiRequestBlob } from '../api.js';
 import Teacher_sal from '../layouts/Teacher_salary';
 import './TeacherManagement.css';
 
@@ -13,6 +13,7 @@ const TeacherManagement = () => {
     const [applications, setApplications] = useState([]);
     const [applicationSalaries, setApplicationSalaries] = useState({});
     const [reviewingId, setReviewingId] = useState('');
+    const [downloadingResumeId, setDownloadingResumeId] = useState('');
     const [form, setForm] = useState(EMPTY_TEACHER);
     const [editingId, setEditingId] = useState('');
     const [showForm, setShowForm] = useState(searchParams.get('action') === 'add');
@@ -113,6 +114,26 @@ const TeacherManagement = () => {
         }
     }
 
+    async function downloadResume(application) {
+        setError('');
+        setDownloadingResumeId(application.id);
+        try {
+            const blob = await apiRequestBlob(`/teacher-applications/admin/${application.id}/resume`);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = application.resume.fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (requestError) {
+            setError(requestError.message);
+        } finally {
+            setDownloadingResumeId('');
+        }
+    }
+
     return (
         <main className="teacher-management-page">
             <nav className="teacher-management-nav">
@@ -159,9 +180,14 @@ const TeacherManagement = () => {
                                     <div><dt>Submitted</dt><dd>{new Date(application.submittedAt).toLocaleDateString()}</dd></div>
                                 </dl>
                                 {application.message && <p className="teacher-application-message">{application.message}</p>}
-                                <a className="teacher-application-resume" href={application.resume.url} target="_blank" rel="noreferrer">
-                                    View resume ({application.resume.fileName})
-                                </a>
+                                <button
+                                    className="teacher-application-resume"
+                                    type="button"
+                                    disabled={Boolean(downloadingResumeId)}
+                                    onClick={() => downloadResume(application)}
+                                >
+                                    {downloadingResumeId === application.id ? 'Downloading…' : `Download resume (${application.resume.fileName})`}
+                                </button>
                                 <form className="teacher-application-review" onSubmit={(event) => reviewApplication(event, application, 'accept')}>
                                     <label>Agreed monthly salary (₹)
                                         <input

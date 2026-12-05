@@ -70,18 +70,7 @@ Any signed-in account can rate a course or batch from its catalog card or detail
 
 ## Student profile photos
 
-Students can upload, replace, or remove a JPEG, PNG, or WebP profile photo up to 5 MB from their profile panel. Photos are uploaded through the authenticated backend and stored in a private Firebase Storage bucket; the API returns a short-lived read URL only to the authenticated student who owns the photo. This upload flow does not use R2 or require Firebase bucket CORS configuration.
-
-Configure these backend environment variables from a Firebase service account and Storage bucket:
-
-| Variable | Description |
-| --- | --- |
-| `FIREBASE_PROJECT_ID` | Firebase project ID |
-| `FIREBASE_CLIENT_EMAIL` | Service account client email |
-| `FIREBASE_PRIVATE_KEY` | Service account private key |
-| `FIREBASE_STORAGE_BUCKET` | Firebase Storage bucket name |
-
-Grant the service account permission to create, read, and delete objects in the bucket. Keep the private key in the backend environment only.
+Students can upload, replace, or remove a JPEG, PNG, or WebP profile photo up to 4 MB from their profile panel. Photo bytes are sent to the authenticated backend and stored in the private `privateUploads` MongoDB GridFS bucket. The photo stream is available only to its owning student. No Firebase or R2 configuration is needed for profile photos.
 
 ## Teacher salary payouts
 
@@ -93,9 +82,9 @@ Never record a payout before confirming the transfer, and never store UPI PINs, 
 
 ## Teacher applications
 
-Teacher registrations collect the applicant's name, phone, subject, teaching language, expected monthly salary, optional current salary, and a resume of any file type up to 10 MB. Public visitors can submit the same application from the Contact page without creating an account. Resumes are stored privately in the existing Firebase Storage bucket used for student profile photos. The backend creates a short-lived upload URL and the browser sends file bytes directly to Firebase, avoiding Vercel's request-body limit. Configure the Firebase environment variables and service-account permissions described in the Student profile photos section, and allow the deployed frontend origin to `PUT` files with the `Content-Type` header in the Firebase bucket CORS policy. Resume uploads do not use R2.
+Teacher registrations collect the applicant's name, phone, subject, teaching language, expected monthly salary, optional current salary, and a resume of any file type up to 4 MB. Public visitors can submit the same application from the Contact page without creating an account. Resumes are stored privately in the `privateUploads` MongoDB GridFS bucket and are streamed only to authenticated administrators. The 4 MB limit keeps raw uploads within Vercel's request-body limit. No Firebase or R2 configuration is needed for profile photos or resumes.
 
-Applications appear in **Admin → Teachers → Pending applications**. An administrator can view the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. Existing teacher accounts without an application status remain approved.
+Applications appear in **Admin → Teachers → Pending applications**. An administrator can download the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. Existing teacher accounts without an application status remain approved.
 
 ## WhatsApp admin notifications
 

@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccountCircle, DeleteOutlineOutlined, PhotoCameraOutlined } from '@mui/icons-material';
-import { apiRequest } from '../api.js';
+import { apiRequest, apiRequestBlob } from '../api.js';
 import { uploadProfilePhoto } from '../fileUploads.js';
 import { useAuth } from '../auth-context.js';
 import './StudentProfile.css';
 
-const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PROFILE_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 const PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const StudentProfile = () => {
     const { user } = useAuth();
     const [photo, setPhoto] = useState(null);
+    const photoUrlRef = useRef('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState('');
@@ -18,10 +19,21 @@ const StudentProfile = () => {
 
     useEffect(() => {
         let isMounted = true;
-        apiRequest('/students/profile/photo')
-            .then((result) => {
-                if (isMounted) setPhoto(result.photo);
-            })
+        async function loadPhoto() {
+            const result = await apiRequest('/students/profile/photo');
+            if (!result.photo) return;
+
+            const blob = await apiRequestBlob('/students/profile/photo/file');
+            const url = URL.createObjectURL(blob);
+            if (isMounted) {
+                photoUrlRef.current = url;
+                setPhoto({ ...result.photo, url });
+            } else {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        loadPhoto()
             .catch((requestError) => {
                 if (isMounted) setError(requestError.message);
             })
@@ -30,6 +42,8 @@ const StudentProfile = () => {
             });
         return () => {
             isMounted = false;
+            if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+            photoUrlRef.current = '';
         };
     }, []);
 
@@ -41,14 +55,18 @@ const StudentProfile = () => {
         setError('');
         setNotice('');
         if (!PROFILE_PHOTO_TYPES.includes(file.type) || file.size <= 0 || file.size > PROFILE_PHOTO_MAX_BYTES) {
-            setError('Choose a JPEG, PNG, or WebP photo up to 5 MB.');
+            setError('Choose a JPEG, PNG, or WebP photo up to 4 MB.');
             return;
         }
 
         setIsSaving(true);
         try {
             const result = await uploadProfilePhoto(file);
-            setPhoto(result.photo);
+            const blob = await apiRequestBlob('/students/profile/photo/file');
+            const url = URL.createObjectURL(blob);
+            if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+            photoUrlRef.current = url;
+            setPhoto({ ...result.photo, url });
             setNotice(result.message || 'Profile photo updated.');
         } catch (requestError) {
             setError(requestError instanceof Error ? requestError.message : 'Could not upload your profile photo.');
@@ -63,6 +81,8 @@ const StudentProfile = () => {
         setIsSaving(true);
         try {
             const result = await apiRequest('/students/profile/photo', { method: 'DELETE' });
+            if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+            photoUrlRef.current = '';
             setPhoto(null);
             setNotice(result.message);
         } catch (requestError) {
@@ -90,7 +110,7 @@ const StudentProfile = () => {
                 <div className="student-profile-details">
                     <strong>{user?.username || 'Student'}</strong>
                     <span>Student account</span>
-                    <p>JPEG, PNG, or WebP · up to 5 MB</p>
+                    <p>JPEG, PNG, or WebP · up to 4 MB</p>
                     <div className="student-profile-actions">
                         <label className={`student-profile-upload${isLoading || isSaving ? ' student-profile-upload-disabled' : ''}`}>
                             <PhotoCameraOutlined />

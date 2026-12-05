@@ -2,6 +2,7 @@ const express = require('express');
 const { authenticate, requireRole } = require('../middleware/auth');
 const {
     getMyProfilePhoto,
+    getMyProfilePhotoFile,
     saveProfilePhoto,
     deleteProfilePhoto
 } = require('../controllers/studentProfileController');
@@ -21,11 +22,12 @@ const {
 const router = express.Router();
 
 router.get('/profile/photo', authenticate, requireRole('student'), getMyProfilePhoto);
+router.get('/profile/photo/file', authenticate, requireRole('student'), getMyProfilePhotoFile);
 router.put(
     '/profile/photo',
     authenticate,
     requireRole('student'),
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }),
+    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '4mb' }),
     saveProfilePhoto
 );
 router.delete('/profile/photo', authenticate, requireRole('student'), deleteProfilePhoto);

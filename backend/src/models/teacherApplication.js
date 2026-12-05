@@ -1,14 +1,14 @@
 const mongoose = require('mongoose');
 
 const resumeSchema = new mongoose.Schema({
-    objectKey: { type: String, required: true, select: false },
+    fileId: { type: String, required: true, select: false },
     fileName: { type: String, required: true, maxlength: 160 },
     contentType: {
         type: String,
         required: true,
         maxlength: 150
     },
-    size: { type: Number, required: true, min: 1, max: 10 * 1024 * 1024 }
+    size: { type: Number, required: true, min: 1, max: 4 * 1024 * 1024 }
 }, { _id: false });
 
 const teacherApplicationSchema = new mongoose.Schema({

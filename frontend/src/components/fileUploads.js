@@ -10,6 +10,7 @@ export const VIDEO_MIME_TYPES = [
 ];
 
 export const MAX_NOTE_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_TEACHER_RESUME_BYTES = 4 * 1024 * 1024;
 export const NOTE_ATTACHMENT_MIME_TYPES = [
     'application/pdf',
     'application/msword',
@@ -94,36 +95,19 @@ export async function uploadNoteAttachment(noteId, file) {
 
 export async function uploadTeacherResume(file) {
     const contentType = getTeacherResumeContentType(file);
-    const upload = await apiRequest('/teacher-applications/resume/upload-url', {
+    if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_TEACHER_RESUME_BYTES) {
+        throw new Error('Choose a non-empty resume no larger than 4 MB.');
+    }
+
+    return apiRequest('/teacher-applications/resume', {
         method: 'POST',
-        body: JSON.stringify({
-            fileName: file.name,
-            contentType,
-            size: file.size
-        })
+        headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-File-Content-Type': contentType,
+            'X-File-Name': encodeURIComponent(file.name)
+        },
+        body: file
     });
-
-    let response;
-    try {
-        response = await fetch(upload.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': upload.contentType },
-            body: file
-        });
-    } catch {
-        throw new Error('The resume could not reach Firebase Storage. Check the bucket CORS settings and try again.');
-    }
-
-    if (!response.ok) {
-        throw new Error(`Firebase Storage rejected the resume upload (HTTP ${response.status}).`);
-    }
-
-    return {
-        objectKey: upload.objectKey,
-        fileName: upload.fileName,
-        contentType: upload.contentType,
-        size: upload.size
-    };
 }
 
 export async function uploadProfilePhoto(file) {

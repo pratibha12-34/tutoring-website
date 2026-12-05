@@ -4,11 +4,14 @@ const Teacher = require('../models/teacher');
 const TeacherApplication = require('../models/teacherApplication');
 const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
 const {
-    createTeacherResumeDownloadUrl,
-    createTeacherResumeUploadUrl,
     deleteTeacherResume,
     verifyTeacherResume
 } = require('../services/teacherResumeStorage');
+const {
+    findPrivateFile,
+    openPrivateFileDownload,
+    uploadPrivateFile
+} = require('../services/gridFsStorage');
 const {
     validateResumeUpload,
     validateTeacherApplication
@@ -17,7 +20,7 @@ const {
 async function verifyResume(resume) {
     const matches = await verifyTeacherResume(resume);
     if (matches) return true;
-    await deleteTeacherResume(resume.objectKey);
+    await deleteTeacherResume(resume.fileId);
     return false;
 }
 
@@ -51,17 +54,37 @@ async function restorePendingTeacherAccount(accountId, reviewedStatus) {
     }
 }
 
-async function createResumeUploadUrl(req, res) {
-    const validation = validateResumeUpload(req.body);
+async function uploadTeacherResume(req, res) {
+    if (!Buffer.isBuffer(req.body)) {
+        return res.status(400).json({ error: 'Upload a non-empty resume file.' });
+    }
+
+    let fileName;
+    try {
+        fileName = decodeURIComponent(req.get('x-file-name') || '');
+    } catch {
+        return res.status(400).json({ error: 'The resume filename is invalid.' });
+    }
+
+    const validation = validateResumeUpload({
+        fileName,
+        contentType: req.get('x-file-content-type'),
+        size: req.body.length
+    });
     if (validation.error) return res.status(400).json({ error: validation.error });
 
     try {
         const resume = validation.value;
-        const { objectKey, uploadUrl } = await createTeacherResumeUploadUrl(resume);
-        return res.json({ objectKey, uploadUrl, ...resume });
+        const fileId = await uploadPrivateFile({
+            buffer: req.body,
+            filename: resume.fileName,
+            contentType: resume.contentType,
+            metadata: { kind: 'teacher-resume' }
+        });
+        return res.status(201).json({ fileId, ...resume });
     } catch (error) {
-        console.error('Could not prepare teacher resume upload:', error);
-        return res.status(503).json({ error: error.message || 'Could not prepare the resume upload.' });
+        console.error('Could not store teacher resume:', error);
+        return res.status(503).json({ error: 'Could not store the resume. Please try again.' });
     }
 }
 
@@ -92,7 +115,6 @@ async function submitPublicTeacherApplication(req, res) {
 async function getAdminTeacherApplications(req, res) {
     try {
         const applications = await TeacherApplication.find({ status: 'pending' })
-            .select('+resume.objectKey')
             .sort({ createdAt: 1 })
             .lean();
         const results = await Promise.all(applications.map(async (application) => ({
@@ -111,17 +133,53 @@ async function getAdminTeacherApplications(req, res) {
             resume: {
                 fileName: application.resume.fileName,
                 contentType: application.resume.contentType,
-                size: application.resume.size,
-                url: await createTeacherResumeDownloadUrl(
-                    application.resume.objectKey,
-                    application.resume.fileName
-                )
+                size: application.resume.size
             }
         })));
         return res.json(results);
     } catch (error) {
         console.error('Could not load teacher applications:', error);
         return res.status(503).json({ error: error.message || 'Could not load teacher applications.' });
+    }
+}
+
+async function downloadAdminTeacherResume(req, res) {
+    const { applicationId } = req.params;
+    if (!mongoose.isValidObjectId(applicationId)) {
+        return res.status(400).json({ error: 'Invalid teacher application ID.' });
+    }
+
+    try {
+        const application = await TeacherApplication.findById(applicationId)
+            .select('+resume.fileId')
+            .lean();
+        if (!application) return res.status(404).json({ error: 'Teacher application not found.' });
+
+        const file = await findPrivateFile(application.resume.fileId);
+        if (!file || file.metadata?.kind !== 'teacher-resume'
+            || file.filename !== application.resume.fileName
+            || file.metadata.contentType !== application.resume.contentType
+            || Number(file.length) !== application.resume.size) {
+            return res.status(404).json({ error: 'The teacher resume is unavailable.' });
+        }
+
+        res.set({
+            'Cache-Control': 'private, no-store',
+            'Content-Length': String(file.length),
+            'Content-Type': 'application/octet-stream'
+        });
+        res.attachment(file.filename);
+
+        const downloadStream = openPrivateFileDownload(file._id.toString());
+        downloadStream.once('error', (error) => {
+            console.error('Could not stream teacher resume:', error);
+            if (res.headersSent) res.destroy(error);
+            else res.status(503).json({ error: 'Could not download the teacher resume.' });
+        });
+        downloadStream.pipe(res);
+    } catch (error) {
+        console.error('Could not load teacher resume:', error);
+        return res.status(503).json({ error: 'Could not download the teacher resume.' });
     }
 }
 
@@ -157,7 +215,7 @@ async function reviewTeacherApplication(req, res) {
     let createdTeacherId = null;
     try {
         const application = await TeacherApplication.findOne({ _id: applicationId, status: 'pending' })
-            .select('+accountId +resume.objectKey')
+            .select('+accountId')
             .lean();
         if (!application) {
             const existing = await TeacherApplication.findById(applicationId).select('status').lean();
@@ -269,9 +327,10 @@ async function reviewTeacherApplication(req, res) {
 }
 
 module.exports = {
+    downloadAdminTeacherResume,
     getAdminTeacherApplications,
     getMyTeacherApplicationStatus,
     reviewTeacherApplication,
     submitPublicTeacherApplication,
-    createResumeUploadUrl
+    uploadTeacherResume
 };

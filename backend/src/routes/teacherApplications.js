@@ -2,10 +2,11 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { authenticate, requireRole } = require('../middleware/auth');
 const {
-    createResumeUploadUrl,
+    downloadAdminTeacherResume,
     getAdminTeacherApplications,
     reviewTeacherApplication,
-    submitPublicTeacherApplication
+    submitPublicTeacherApplication,
+    uploadTeacherResume
 } = require('../controllers/teacherApplicationController');
 
 const router = express.Router();
@@ -24,9 +25,10 @@ const submitLimiter = rateLimit({
     message: { error: 'Too many teacher applications were submitted. Please try again later.' }
 });
 
-router.post('/resume/upload-url', uploadLimiter, createResumeUploadUrl);
+router.post('/resume', uploadLimiter, express.raw({ type: '*/*', limit: '4mb' }), uploadTeacherResume);
 router.post('/', submitLimiter, submitPublicTeacherApplication);
 router.get('/admin', authenticate, requireRole('admin'), getAdminTeacherApplications);
+router.get('/admin/:applicationId/resume', authenticate, requireRole('admin'), downloadAdminTeacherResume);
 router.patch('/admin/:applicationId', authenticate, requireRole('admin'), reviewTeacherApplication);
 
 module.exports = router;
