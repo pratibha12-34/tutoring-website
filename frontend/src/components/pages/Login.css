@@ -398,6 +398,58 @@
   padding-left: 2px;
 }
 
+.teacher-claim-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #684ce0;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.teacher-claim-toggle:hover {
+  text-decoration: underline;
+}
+
+.teacher-claim-toggle:focus-visible,
+.auth-card form .teacher-claim-cancel:focus-visible {
+  outline: 3px solid rgb(120 102 232 / 45%);
+  outline-offset: 3px;
+}
+
+.teacher-claim-link-form {
+  margin-top: 20px;
+}
+
+.teacher-claim-link-form > p[role="status"],
+.teacher-claim-link-form > p[role="alert"] {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.teacher-claim-link-form > p[role="alert"] {
+  color: #b33d39;
+}
+
+.auth-card form .teacher-claim-cancel {
+  min-height: 36px;
+  margin: -8px 0 0;
+  padding: 5px 10px;
+  background: transparent;
+  color: #777589;
+  box-shadow: none;
+  font-size: 0.82rem;
+}
+
+.auth-card form .teacher-claim-cancel:hover {
+  transform: none;
+  background: transparent;
+  color: #684ce0;
+  text-decoration: underline;
+}
+
 .auth-footer {
   margin: 0;
   color: #9897a6;
@@ -414,6 +466,10 @@
 
 [data-theme="dark"] .auth-brand {
   color: #f0eef9;
+}
+
+.teacher-claim-toggle {
+  color: #b9aaff;
 }
 
 [data-theme="dark"] .auth-card {

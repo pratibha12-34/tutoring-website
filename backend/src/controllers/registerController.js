@@ -7,6 +7,7 @@ const TeacherApplication = require('../models/teacherApplication');
 const { validateRegistration } = require('../schemas/registerSchema');
 const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
 const { deleteTeacherResume, verifyTeacherResume } = require('../services/teacherResumeStorage');
+const { verifyTeacherAccountClaimToken } = require('../services/teacherAccountClaims');
 
 function matchesAdminRegistrationCode(suppliedCode, configuredCode) {
     if (typeof suppliedCode !== 'string' || !configuredCode) {
@@ -24,6 +25,150 @@ async function discardTeacherResume(resume) {
         await deleteTeacherResume(resume.fileId);
     } catch (error) {
         console.error('Could not remove an unlinked teacher resume:', error);
+    }
+}
+
+async function rollbackTeacherAccountClaim(applicationId, accountId) {
+    try {
+        await Teacher.updateOne(
+            { applicationId, accountId },
+            { $unset: { accountId: 1 } }
+        );
+    } catch (error) {
+        console.error('Could not unlink a teacher profile after a failed account claim:', error);
+    }
+    try {
+        await TeacherApplication.updateOne(
+            { _id: applicationId, accountId },
+            { $unset: { accountId: 1 } }
+        );
+    } catch (error) {
+        console.error('Could not unlink a teacher application after a failed account claim:', error);
+    }
+    try {
+        await Register.deleteOne({ _id: accountId });
+    } catch (error) {
+        console.error('Could not remove a teacher account after a failed account claim:', error);
+    }
+}
+
+async function registerClaimedTeacher(req, res) {
+    let applicationId;
+    try {
+        ({ applicationId } = verifyTeacherAccountClaimToken(req.body?.token));
+    } catch (error) {
+        return res.status(400).json({ error: error.message });
+    }
+
+    if (!mongoose.isValidObjectId(applicationId)) {
+        return res.status(400).json({ error: 'This teacher registration link is invalid or has expired.' });
+    }
+
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (username.length < 3 || username.length > 32) {
+        return res.status(400).json({ error: 'Username must be between 3 and 32 characters long.' });
+    }
+    if (password.length < 8) {
+        return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    }
+
+    let account;
+    try {
+        const application = await TeacherApplication.findOne({
+            _id: applicationId,
+            status: 'accepted',
+            source: 'public_enquiry',
+            accountId: null
+        }).select('+accountId').lean();
+        if (!application) {
+            return res.status(409).json({ error: 'This teacher registration link is no longer available. Request a new link or contact the administrator.' });
+        }
+
+        const teacher = await Teacher.findOne({
+            applicationId: application._id,
+            accountId: null
+        }).select('+accountId').lean();
+        if (!teacher) {
+            return res.status(409).json({ error: 'This approved teacher profile is already linked or unavailable. Contact the administrator.' });
+        }
+
+        if (await Register.exists({ username })) {
+            return res.status(409).json({
+                error: 'This username is already taken. Please choose another username.',
+                field: 'username'
+            });
+        }
+        if (await Register.exists({ email: application.email })) {
+            return res.status(409).json({
+                error: 'An account with this email already exists. Sign in or contact the administrator.',
+                field: 'email'
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+        account = await Register.create({
+            username,
+            email: application.email,
+            passwordHash,
+            role: 'teacher',
+            teacherApplicationStatus: 'accepted',
+            phone: application.phone
+        });
+
+        const linkedApplication = await TeacherApplication.findOneAndUpdate(
+            {
+                _id: application._id,
+                status: 'accepted',
+                source: 'public_enquiry',
+                accountId: null
+            },
+            { $set: { accountId: account._id, username } },
+            { returnDocument: 'after' }
+        );
+        if (!linkedApplication) {
+            await rollbackTeacherAccountClaim(application._id, account._id);
+            account = null;
+            return res.status(409).json({ error: 'This teacher application was claimed by another registration. Request a new link or contact the administrator.' });
+        }
+
+        const linkedTeacher = await Teacher.findOneAndUpdate(
+            {
+                _id: teacher._id,
+                applicationId: application._id,
+                accountId: null
+            },
+            { $set: { accountId: account._id } },
+            { returnDocument: 'after' }
+        );
+        if (!linkedTeacher) {
+            await rollbackTeacherAccountClaim(application._id, account._id);
+            account = null;
+            return res.status(409).json({ error: 'The approved teacher profile could not be linked. Please contact the administrator.' });
+        }
+
+        return res.status(201).json({
+            message: 'Your approved teacher account is ready. Sign in with your new username and password.'
+        });
+    } catch (error) {
+        if (account) await rollbackTeacherAccountClaim(applicationId, account._id);
+        if (error.code === 11000) {
+            if (error.keyPattern?.username || error.keyValue?.username) {
+                return res.status(409).json({
+                    error: 'This username is already taken. Please choose another username.',
+                    field: 'username'
+                });
+            }
+            if (error.keyPattern?.email || error.keyValue?.email) {
+                return res.status(409).json({
+                    error: 'An account with this email already exists. Sign in or contact the administrator.',
+                    field: 'email'
+                });
+            }
+            return res.status(409).json({ error: 'This teacher account could not be linked. Contact the administrator.' });
+        }
+        console.error('Could not create an account for an approved teacher application:', error);
+        return res.status(500).json({ error: 'Could not create your teacher account. Please try again.' });
     }
 }
 
@@ -88,6 +233,19 @@ async function register(req, res) {
             await discardTeacherResume(teacherResume);
             return res.status(409).json({
                 error: 'An account with this email address already exists. Please use another email address.',
+                field: 'email'
+            });
+        }
+
+        if (await TeacherApplication.exists({
+            email,
+            status: 'accepted',
+            source: 'public_enquiry',
+            accountId: null
+        })) {
+            if (role === 'teacher') await discardTeacherResume(teacherResume);
+            return res.status(409).json({
+                error: 'An approved teacher enquiry already uses this email. Use the approved enquiry claim option to verify your email and create your teacher account.',
                 field: 'email'
             });
         }
@@ -171,4 +329,4 @@ async function register(req, res) {
     }
 }
 
-module.exports = { register };
+module.exports = { register, registerClaimedTeacher };

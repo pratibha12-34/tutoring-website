@@ -13,6 +13,10 @@ const {
     uploadPrivateFile
 } = require('../services/gridFsStorage');
 const {
+    sendTeacherAccountClaimEmail,
+    verifyTeacherAccountClaimToken
+} = require('../services/teacherAccountClaims');
+const {
     validateResumeUpload,
     validateTeacherApplication
 } = require('../schemas/teacherApplicationSchema');
@@ -109,6 +113,78 @@ async function submitPublicTeacherApplication(req, res) {
     } catch (error) {
         console.error('Could not save a public teacher application:', error);
         return res.status(500).json({ error: 'Could not submit the teacher application. Please try again.' });
+    }
+}
+
+async function requestTeacherAccountClaim(req, res) {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: 'Enter a valid email address.' });
+    }
+
+    try {
+        const applications = await TeacherApplication.find({
+            email,
+            status: 'accepted',
+            source: 'public_enquiry',
+            accountId: null
+        }).select('_id name email').limit(2).lean();
+
+        if (applications.length === 1) {
+            const application = applications[0];
+            const teacher = await Teacher.findOne({
+                applicationId: application._id,
+                accountId: null
+            }).select('+accountId').lean();
+            if (teacher && !await Register.exists({ email: application.email })) {
+                await sendTeacherAccountClaimEmail(application);
+            }
+        } else if (applications.length > 1) {
+            console.error('Multiple approved public teacher applications match a claim-link request.');
+        }
+
+        return res.status(202).json({
+            message: 'If an approved teacher enquiry matches this email and is ready to claim, you may receive a verification link. Check your inbox and spam folder; if no link arrives, contact the administrator.'
+        });
+    } catch (error) {
+        console.error('Could not send teacher account claim email:', error);
+        return res.status(202).json({
+            message: 'If an approved teacher enquiry matches this email and is ready to claim, you may receive a verification link. Check your inbox and spam folder; if no link arrives, contact the administrator.'
+        });
+    }
+}
+
+async function getTeacherAccountClaimDetails(req, res) {
+    let applicationId;
+    try {
+        ({ applicationId } = verifyTeacherAccountClaimToken(req.body?.token));
+    } catch (error) {
+        return res.status(400).json({ error: error.message });
+    }
+
+    try {
+        const application = await TeacherApplication.findOne({
+            _id: applicationId,
+            status: 'accepted',
+            source: 'public_enquiry',
+            accountId: null
+        }).select('name email').lean();
+        if (!application) {
+            return res.status(409).json({ error: 'This teacher registration link is no longer available. Request a new link or contact the administrator.' });
+        }
+
+        const teacher = await Teacher.exists({
+            applicationId: application._id,
+            accountId: null
+        });
+        if (!teacher) {
+            return res.status(409).json({ error: 'This approved teacher profile is already linked or unavailable. Contact the administrator.' });
+        }
+
+        return res.json({ name: application.name, email: application.email });
+    } catch (error) {
+        console.error('Could not load teacher account claim details:', error);
+        return res.status(503).json({ error: 'Could not verify this teacher registration link. Please try again.' });
     }
 }
 
@@ -329,7 +405,9 @@ async function reviewTeacherApplication(req, res) {
 module.exports = {
     downloadAdminTeacherResume,
     getAdminTeacherApplications,
+    getTeacherAccountClaimDetails,
     getMyTeacherApplicationStatus,
+    requestTeacherAccountClaim,
     reviewTeacherApplication,
     submitPublicTeacherApplication,
     uploadTeacherResume

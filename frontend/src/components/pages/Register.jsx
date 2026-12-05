@@ -1,5 +1,5 @@
 import { LockOpen, PersonOutlineOutlined, EmailOutlined, LockOutlined, SchoolOutlined, Visibility, VisibilityOff } from '@mui/icons-material';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import ThemeToggle from '../ThemeToggle.jsx';
 import { API_BASE, apiRequest } from '../api.js';
@@ -8,6 +8,12 @@ import ForgotPasswordHelp from '../ForgotPasswordHelp.jsx';
 import './Login.css';
 
 const Register = () => {
+    const [searchParams] = useSearchParams();
+    const claimHash = typeof window === 'undefined' ? '' : window.location.hash;
+    const claimToken = searchParams.get('teacherClaimToken')
+        || new URLSearchParams(claimHash.slice(1)).get('teacherClaimToken')
+        || '';
+    const claimMode = Boolean(claimToken);
     const [form, setForm] = useState({
         username: '',
         email: '',
@@ -34,10 +40,40 @@ const Register = () => {
     const [success, setSuccess] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isUploadingResume, setIsUploadingResume] = useState(false);
+    const [claimResult, setClaimResult] = useState(null);
+    const claimDetails = claimResult?.token === claimToken ? claimResult.details : null;
+    const [claimRequestOpen, setClaimRequestOpen] = useState(searchParams.get('claim') === 'teacher');
+    const [claimEmail, setClaimEmail] = useState('');
+    const [claimRequestMessage, setClaimRequestMessage] = useState('');
+    const [claimRequestError, setClaimRequestError] = useState('');
+    const [isRequestingClaimLink, setIsRequestingClaimLink] = useState(false);
     const [passwordVisibility, setPasswordVisibility] = useState({
         password: false,
         confirmPassword: false
     });
+
+    useEffect(() => {
+        if (!claimToken) return undefined;
+
+        let isMounted = true;
+        apiRequest('/teacher-applications/claim/verify', {
+            method: 'POST',
+            body: JSON.stringify({ token: claimToken })
+        })
+            .then((details) => {
+                if (!isMounted) return;
+                setClaimResult({ token: claimToken, details });
+                setForm((current) => ({ ...current, email: details.email }));
+                setError('');
+            })
+            .catch((requestError) => {
+                if (isMounted) setError(requestError.message);
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [claimToken]);
 
     useEffect(() => {
         if (form.role !== 'student' || !form.wantsTuition) return undefined;
@@ -93,6 +129,29 @@ const Register = () => {
         }
         if (form.password !== form.confirmPassword) {
             setError('Passwords do not match.');
+            return;
+        }
+        if (claimMode) {
+            if (!claimDetails) {
+                setError('This teacher registration link could not be verified. Request a new link or contact the administrator.');
+                return;
+            }
+            setIsSubmitting(true);
+            try {
+                const result = await apiRequest('/register/teacher-claim', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        token: claimToken,
+                        username,
+                        password: form.password
+                    })
+                });
+                setSuccess(result.message || 'Your approved teacher account is ready. You can now sign in.');
+            } catch (requestError) {
+                setError(requestError instanceof Error ? requestError.message : 'Unable to create your teacher account. Please try again.');
+            } finally {
+                setIsSubmitting(false);
+            }
             return;
         }
         if (!['student', 'teacher'].includes(form.role)) {
@@ -195,6 +254,24 @@ const Register = () => {
         }
     }
 
+    async function handleClaimLinkRequest(event) {
+        event.preventDefault();
+        setClaimRequestError('');
+        setClaimRequestMessage('');
+        setIsRequestingClaimLink(true);
+        try {
+            const result = await apiRequest('/teacher-applications/claim-link', {
+                method: 'POST',
+                body: JSON.stringify({ email: claimEmail.trim() })
+            });
+            setClaimRequestMessage(result.message);
+        } catch (requestError) {
+            setClaimRequestError(requestError instanceof Error ? requestError.message : 'Unable to request a verification link. Please try again.');
+        } finally {
+            setIsRequestingClaimLink(false);
+        }
+    }
+
     return(
         <div className="login-page register-page">
             <div className="auth-topbar">
@@ -205,8 +282,10 @@ const Register = () => {
                 <header className="auth-heading">
                     <span className="auth-heading-icon register-heading-icon"><LockOpen /></span>
                     <p className="auth-eyebrow">YOUR NEXT CHAPTER</p>
-                    <h1>Make a little room to grow.</h1>
-                    <p>Create your account and start learning with Garvit.</p>
+                    <h1>{claimMode ? 'Finish setting up your account.' : 'Make a little room to grow.'}</h1>
+                    <p>{claimMode
+                        ? 'Your approved teacher application is ready. Create a username and password to access your dashboard.'
+                        : 'Create your account and start learning with Garvit.'}</p>
                 </header>
                 <form onSubmit={handleSubmit}>
                     <label htmlFor="register-name">Username
@@ -217,9 +296,9 @@ const Register = () => {
                         {usernameError && <span className="registration-tuition-error" id="register-username-error" role="alert">{usernameError}</span>}
                     </label>
                     <label htmlFor="register-email">Email address
-                        <span className="auth-input-wrap"><EmailOutlined /><input type="email" id="register-email" name="email" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} required /></span>
+                        <span className="auth-input-wrap"><EmailOutlined /><input type="email" id="register-email" name="email" placeholder="you@example.com" autoComplete="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} readOnly={claimMode} required /></span>
                     </label>
-                    <label htmlFor="register-role">Account type
+                    {!claimMode && <label htmlFor="register-role">Account type
                         <span className="auth-input-wrap auth-select-wrap"><SchoolOutlined />
                             <select id="register-role" name="role" value={form.role} onChange={(event) => setForm((current) => ({
                                 ...current,
@@ -241,8 +320,8 @@ const Register = () => {
                                 <option value="teacher">Teacher</option>
                             </select>
                         </span>
-                    </label>
-                    {form.role === 'teacher' && (
+                    </label>}
+                    {!claimMode && form.role === 'teacher' && (
                         <fieldset className="registration-tuition teacher-registration-details">
                             <legend>Teacher application</legend>
                             <label htmlFor="register-teacher-full-name">Full name
@@ -349,7 +428,7 @@ const Register = () => {
                             <p className="registration-tuition-note">Your application will be reviewed by an administrator. You can sign in to check its status; teaching features unlock after approval. If you do not have a UPI ID now, you can add it later.</p>
                         </fieldset>
                     )}
-                    {form.role === 'student' && (
+                    {!claimMode && form.role === 'student' && (
                         <fieldset className="registration-tuition">
                             <legend>Tuition request</legend>
                             <p className="registration-tuition-question">Would you like to request tuition?</p>
@@ -432,14 +511,62 @@ const Register = () => {
                             </button>
                         </span>
                     </label>
-                    <ForgotPasswordHelp />
-                    <button type="submit" disabled={isSubmitting}>
-                        {isUploadingResume ? 'Uploading resume…' : isSubmitting ? 'Creating account…' : 'Create account'} <LockOpen />
+                    {!claimMode && <ForgotPasswordHelp />}
+                    {claimMode && !claimDetails && !error && <p className="registration-tuition-note" role="status">Verifying your approved teacher application…</p>}
+                    {claimMode && claimDetails && <p className="registration-tuition-note">Verified application for {claimDetails.name}. Your account will use the approved teacher profile already on file.</p>}
+                    <button type="submit" disabled={isSubmitting || (claimMode && !claimDetails)}>
+                        {isUploadingResume ? 'Uploading resume…' : isSubmitting
+                            ? 'Creating account…'
+                            : claimMode ? 'Create teacher account' : 'Create account'} <LockOpen />
                     </button>
                 </form>
                 {error && <p role="alert">{error}</p>}
                 {success && <p role="status">{success} <Link to="/login">Sign in <span aria-hidden="true">→</span></Link></p>}
-                {!success && <p className="auth-switch">Already have an account? <Link to="/login">Sign in <span aria-hidden="true">→</span></Link></p>}
+                {!success && !claimMode && (
+                    <section className="teacher-account-claim">
+                        {!claimRequestOpen ? (
+                            <p className="auth-switch">
+                                Already have an approved teacher enquiry?{' '}
+                                <button
+                                    className="teacher-claim-toggle"
+                                    type="button"
+                                    onClick={() => {
+                                        setClaimEmail(form.email);
+                                        setClaimRequestOpen(true);
+                                    }}
+                                >
+                                    Claim your teacher account
+                                </button>
+                            </p>
+                        ) : (
+                            <form className="teacher-claim-link-form" onSubmit={handleClaimLinkRequest}>
+                                <p className="registration-tuition-note">Enter the same email used for your approved teacher enquiry. We will email you a secure account setup link.</p>
+                                <label htmlFor="teacher-claim-email">Approved application email
+                                    <span className="auth-input-wrap"><EmailOutlined /><input
+                                        type="email"
+                                        id="teacher-claim-email"
+                                        autoComplete="email"
+                                        value={claimEmail}
+                                        onChange={(event) => setClaimEmail(event.target.value)}
+                                        required
+                                    /></span>
+                                </label>
+                                <button type="submit" disabled={isRequestingClaimLink}>
+                                    {isRequestingClaimLink ? 'Sending link…' : 'Send verification link'} <EmailOutlined />
+                                </button>
+                                <button className="teacher-claim-cancel" type="button" onClick={() => setClaimRequestOpen(false)}>Cancel</button>
+                                {claimRequestMessage && <p role="status">{claimRequestMessage}</p>}
+                                {claimRequestError && <p role="alert">{claimRequestError}</p>}
+                            </form>
+                        )}
+                        <p className="auth-switch">Already have an account? <Link to="/login">Sign in <span aria-hidden="true">→</span></Link></p>
+                    </section>
+                )}
+                {!success && claimMode && error && (
+                    <p className="auth-switch">
+                        Need a fresh verification link? <Link to="/register?claim=teacher" onClick={() => setError('')}>Request another link</Link>
+                    </p>
+                )}
             </div>
             <p className="auth-footer">A brighter way to learn, one step at a time.</p>
         </div>

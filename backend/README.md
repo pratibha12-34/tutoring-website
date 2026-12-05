@@ -14,7 +14,7 @@ Configure these backend environment variables to enable email delivery:
 | `ENQUIRY_EMAIL_FROM` | Verified sender address |
 | `ENQUIRY_ADMIN_EMAIL` | Address that receives new-enquiry and candidate-reply notifications |
 | `FRONTEND_URL` | Public frontend origin, such as `https://garvit.example` |
-| `JWT_SECRET` | Existing authentication secret; also used to encrypt private conversation tokens at rest |
+| `JWT_SECRET` | Existing authentication secret; also used to protect private conversation tokens and signed teacher account claim links |
 
 Never commit SMTP credentials or production secrets. Keep `JWT_SECRET` stable while active enquiry links exist; changing it makes their encrypted access tokens unreadable. Each private link is a bearer credential: candidates should not share it. A private link can be resent from the admin inbox.
 
@@ -84,7 +84,7 @@ Never record a payout before confirming the transfer, and never store UPI PINs, 
 
 Teacher registrations collect the applicant's name, phone, subject, teaching language, expected monthly salary, optional current salary, and a resume of any file type up to 4 MB. Public visitors can submit the same application from the Contact page without creating an account. Resumes are stored privately in the `privateUploads` MongoDB GridFS bucket and are streamed only to authenticated administrators. The 4 MB limit keeps raw uploads within Vercel's request-body limit. No Firebase or R2 configuration is needed for profile photos or resumes.
 
-Applications appear in **Admin → Teachers → Pending applications**. An administrator can download the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. Existing teacher accounts without an application status remain approved.
+Applications appear in **Admin → Teachers → Pending applications**. An administrator can download the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. They can choose **Claim your teacher account** on the registration page and request a one-time email link using the same address as the approved enquiry. The link expires after 30 minutes; completing registration links the existing profile and application to the new approved teacher account without creating another application. Claim-link requests use a generic response so the endpoint does not reveal whether an email has an approved application. SMTP must be configured for claim emails. Existing teacher accounts without an application status remain approved.
 
 ## WhatsApp admin notifications
 
