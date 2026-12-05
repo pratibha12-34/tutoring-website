@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { AccountBalanceWallet } from '@mui/icons-material';
+import { AccountBalanceWallet, Refresh } from '@mui/icons-material';
 import QRCode from 'qrcode';
 import { apiRequest } from '../api.js';
 import { useAuth } from '../auth-context.js';
@@ -15,6 +15,7 @@ const Teacher_sal = ({ teachers }) => {
     const isAdmin = user?.role === 'admin';
     const [loadedTeachers, setLoadedTeachers] = useState([]);
     const [isLoading, setIsLoading] = useState(teachers === undefined);
+    const [refreshIndex, setRefreshIndex] = useState(0);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
     const [activePayout, setActivePayout] = useState(null);
@@ -25,23 +26,39 @@ const Teacher_sal = ({ teachers }) => {
         if (teachers !== undefined) return undefined;
 
         let isMounted = true;
-        apiRequest(isAdmin ? '/teachers/admin' : '/teachers')
-            .then((result) => {
-                if (isMounted) setLoadedTeachers(result);
-            })
-            .catch((requestError) => {
-                if (isMounted) setError(requestError instanceof Error ? requestError.message : 'Could not load teacher details.');
-            })
-            .finally(() => {
-                if (isMounted) setIsLoading(false);
-            });
+        function loadTeacherDetails() {
+            setIsLoading(true);
+            apiRequest(isAdmin ? '/teachers/admin' : '/teachers')
+                .then((result) => {
+                    if (isMounted) {
+                        setLoadedTeachers(result);
+                        setError('');
+                    }
+                })
+                .catch((requestError) => {
+                    if (isMounted) setError(requestError instanceof Error ? requestError.message : 'Could not load teacher details.');
+                })
+                .finally(() => {
+                    if (isMounted) setIsLoading(false);
+                });
+        }
+
+        loadTeacherDetails();
+        window.addEventListener('focus', loadTeacherDetails);
         return () => {
             isMounted = false;
+            window.removeEventListener('focus', loadTeacherDetails);
         };
-    }, [isAdmin, teachers]);
+    }, [isAdmin, refreshIndex, teachers]);
 
     const teacherDetails = teachers ?? loadedTeachers;
     const salaryMonth = getCurrentSalaryMonth();
+
+    function refreshTeacherDetails() {
+        setError('');
+        setIsLoading(true);
+        setRefreshIndex((current) => current + 1);
+    }
 
     async function preparePayout(teacher) {
         setError('');
@@ -101,6 +118,11 @@ const Teacher_sal = ({ teachers }) => {
         <div className="salary-table-wrap">
             {error && <p className="teacher-payout-message error" role="alert">{error}</p>}
             {notice && <p className="teacher-payout-message success" role="status">{notice}</p>}
+            {isAdmin && teachers === undefined && (
+                <button className="teacher-salary-refresh" type="button" onClick={refreshTeacherDetails} disabled={isLoading}>
+                    <Refresh /> {isLoading ? 'Refreshing…' : 'Refresh salaries'}
+                </button>
+            )}
             <table>
                 <thead>
                     <tr>

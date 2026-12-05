@@ -2,6 +2,7 @@ const { createCipheriv, createDecipheriv, createHash, randomBytes } = require('n
 const mongoose = require('mongoose');
 const Enquiry = require('../models/enquiry');
 const { createConversationUrl, getMailSettings, sendEmail } = require('../services/enquiryMailer');
+const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
 
 const VALID_TOPICS = ['courses', 'batches', 'account', 'other'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -94,6 +95,7 @@ async function submitEnquiry(req, res) {
             accessTokenEncrypted: encryptAccessToken(accessToken),
             messages: [{ sender: 'candidate', message }]
         });
+        void sendAdminWhatsAppAlert(`New ${topic} enquiry from ${name} (${email}).`);
         let emailSent = false;
         try {
             const settings = getMailSettings();
@@ -170,6 +172,7 @@ async function sendCandidateMessage(req, res) {
 
         enquiry.messages.push({ sender: 'candidate', message });
         await enquiry.save();
+        void sendAdminWhatsAppAlert(`New message from ${enquiry.name} about ${enquiry.topic}.`);
         let notificationSent = false;
         try {
             const settings = getMailSettings();

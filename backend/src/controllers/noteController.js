@@ -5,6 +5,7 @@ const Course = require('../models/courses');
 const CoursePayment = require('../models/coursePayment');
 const { getDownloadUrls, deleteObjects } = require('../services/r2Storage');
 const { hasApprovedEnrollment } = require('../utils/learningLinks');
+const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
 
 async function addAttachmentUrls(notes) {
     return Promise.all(notes.map(async (note) => ({
@@ -84,7 +85,11 @@ async function createNote(req, res) {
             return res.status(404).json({ error: 'The selected course was not found.' });
         }
         const note = await Note.create(validation.value);
-        return res.status(201).json(await note.populate('courseId', 'course_name course_id'));
+        const populatedNote = await note.populate('courseId', 'course_name course_id');
+        void sendAdminWhatsAppAlert(
+            `New study note "${populatedNote.chapter}" was added for ${populatedNote.courseId?.course_name || 'a course'}.`
+        );
+        return res.status(201).json(populatedNote);
     } catch (error) {
         if (error.name === 'ValidationError') return res.status(400).json({ error: 'Check the note details and try again.' });
         console.error('Could not create study note:', error);
@@ -103,6 +108,9 @@ async function updateNote(req, res) {
         const note = await Note.findByIdAndUpdate(req.params.id, validation.value, { returnDocument: 'after', runValidators: true })
             .populate('courseId', 'course_name course_id');
         if (!note) return res.status(404).json({ error: 'Study note not found.' });
+        void sendAdminWhatsAppAlert(
+            `Study note "${note.chapter}" was updated for ${note.courseId?.course_name || 'a course'}.`
+        );
         return res.json(note);
     } catch (error) {
         if (error.name === 'ValidationError') return res.status(400).json({ error: 'Check the note details and try again.' });

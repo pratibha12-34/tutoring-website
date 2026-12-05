@@ -10,7 +10,7 @@ function getLocalDate() {
 }
 
 const Attendance = () => {
-    const [statusInput, setStatusInput] = useState('');
+    const [statusInput, setStatusInput] = useState('present');
     const [date, setDate] = useState(getLocalDate);
     const [records, setRecords] = useState([]);
     const [error, setError] = useState('');
@@ -48,6 +48,7 @@ const Attendance = () => {
     const monthRecords = records.filter((record) => record.date.startsWith(date.slice(0, 7)));
     const presentCount = monthRecords.filter((record) => record.status === 'present').length;
     const absentCount = monthRecords.filter((record) => record.status === 'absent').length;
+    const leaveCount = monthRecords.filter((record) => record.status === 'leave').length;
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -73,14 +74,18 @@ const Attendance = () => {
         <section className="dashboard-card teacher-attendance-card">
             <header className="attendance-heading">
                 <h2><span className="section-icon icon-green"><EventAvailable /></span>My attendance</h2>
-                <p>Mark yourself present (P) or absent (A). You can update an entry for the same date.</p>
+                <p>Choose Present, Absent, or Leave. You can update an entry for the same date.</p>
             </header>
             <form className="attendance-form" onSubmit={handleSubmit}>
                 <label htmlFor="attendance-date">Date
                     <input id="attendance-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
                 </label>
                 <label htmlFor="attendance-status">Status
-                    <input id="attendance-status" type="text" value={statusInput} onChange={(event) => setStatusInput(event.target.value)} placeholder="Present / P or Absent / A" required />
+                    <select id="attendance-status" value={statusInput} onChange={(event) => setStatusInput(event.target.value)} required>
+                        <option value="present">Present</option>
+                        <option value="absent">Absent</option>
+                        <option value="leave">Leave</option>
+                    </select>
                 </label>
                 <button type="submit" disabled={saving}><FactCheck /> {saving ? 'Saving…' : 'Mark attendance'}</button>
             </form>
@@ -89,6 +94,7 @@ const Attendance = () => {
             <div className="attendance-summary" aria-live="polite">
                 <span><b>{presentCount}</b> present</span>
                 <span><b>{absentCount}</b> absent</span>
+                <span><b>{leaveCount}</b> leave</span>
             </div>
             <div className="attendance-calendar" aria-label="Attendance chart">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((weekday) => <span className="attendance-weekday" key={weekday}>{weekday}</span>)}
@@ -98,12 +104,12 @@ const Attendance = () => {
                     return (
                         <span className={`attendance-day${status ? ` attendance-day-${status}` : ''}`} key={day} title={status ? `${day}: ${status}` : day}>
                             <span>{Number(day.slice(-2))}</span>
-                            {status && <small>{status === 'present' ? 'P' : 'A'}</small>}
+                            {status && <small>{status === 'present' ? 'P' : status === 'absent' ? 'A' : 'L'}</small>}
                         </span>
                     );
                 })}
             </div>
-            <div className="attendance-legend"><span><i className="legend-present" /> Present</span><span><i className="legend-absent" /> Absent</span></div>
+            <div className="attendance-legend"><span><i className="legend-present" /> Present</span><span><i className="legend-absent" /> Absent</span><span><i className="legend-leave" /> Leave</span></div>
         </section>
     );
 };

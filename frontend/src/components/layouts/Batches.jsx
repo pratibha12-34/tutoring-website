@@ -6,6 +6,7 @@ import { useAuth } from '../auth-context.js';
 import { apiRequest } from '../api.js';
 import { MAX_VIDEO_BYTES, VIDEO_MIME_TYPES, uploadVideoFile } from '../fileUploads.js';
 import Seo from '../Seo.jsx';
+import RatingWidget from '../RatingWidget.jsx';
 import './CatalogCards.css';
 import './Courses.css';
 import './Batches.css';
@@ -36,21 +37,37 @@ const Batches = () => {
     const [batch, setbatch]= useState([]);
     const [enrolledBatchIds, setEnrolledBatchIds] = useState([]);
     const [pendingBatchIds, setPendingBatchIds] = useState([]);
+    const [batchPaymentBalances, setBatchPaymentBalances] = useState({});
     const [notice, setNotice] = useState('');
     const [upi, setUpi] = useState(null);
     const [selectedBatch, setSelectedBatch] = useState(null);
+    const [paymentMethod, setPaymentMethod] = useState('upi');
+    const [paymentAmount, setPaymentAmount] = useState('');
     const [paymentUtr, setPaymentUtr] = useState('');
     const [paymentQr, setPaymentQr] = useState(null);
     const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
-    const paymentIntent = selectedBatch && upi?.enabled
+    const paymentDue = selectedBatch
+        ? Math.max(0, Number(selectedBatch.batch_fee ?? 0) - Number(batchPaymentBalances[selectedBatch._id]?.paidAmount ?? 0))
+        : 0;
+    const paymentAmountNumber = Number(paymentAmount);
+    const canSubmitCashPayment = Number.isFinite(paymentAmountNumber)
+        && paymentAmountNumber > 0
+        && Math.round(paymentAmountNumber * 100) <= Math.round(paymentDue * 100);
+    const paymentIntent = selectedBatch && paymentDue > 0 && paymentMethod === 'upi' && upi?.enabled
         ? `upi://pay?${new URLSearchParams({
             pa: upi.vpa,
             pn: upi.merchantName,
-            am: Number(selectedBatch.batch_fee ?? 0).toFixed(2),
+            am: paymentDue.toFixed(2),
             cu: 'INR',
             tn: `Batch ${selectedBatch.batch_id}`
         }).toString()}`
         : '';
+
+    function updatePaymentBalances(result) {
+        setBatchPaymentBalances(Object.fromEntries(
+            (result.paymentBalances?.batches || []).map((balance) => [String(balance.itemId), balance])
+        ));
+    }
 
     useEffect(() => {
         apiRequest('/allbatches')
@@ -64,6 +81,7 @@ const Batches = () => {
             .then((result) => {
                 setEnrolledBatchIds(result.batches.map((item) => item._id));
                 setPendingBatchIds(result.pendingBatches.map((payment) => String(payment.itemId)));
+                updatePaymentBalances(result);
             })
             .catch((err) => setError(err.message));
     }, [user]);
@@ -98,6 +116,7 @@ const Batches = () => {
         const result = await apiRequest('/enrollments/mine');
         setEnrolledBatchIds(result.batches.map((item) => item._id));
         setPendingBatchIds(result.pendingBatches.map((payment) => String(payment.itemId)));
+        updatePaymentBalances(result);
     }
 
 
@@ -229,12 +248,11 @@ const Batches = () => {
             return;
         }
         if (fee > 0) {
-            if (!upi?.enabled) {
-                setError('UPI payments are not configured. Please contact the administrator.');
-                return;
-            }
             setSelectedBatch(item);
+            setPaymentMethod(upi?.enabled ? 'upi' : 'cash');
             setPaymentUtr('');
+            const due = Math.max(0, fee - Number(batchPaymentBalances[item._id]?.paidAmount ?? 0));
+            setPaymentAmount(String(due));
             return;
         }
         try {
@@ -262,14 +280,17 @@ const Batches = () => {
                 body: JSON.stringify({
                     type: 'batch',
                     id: selectedBatch._id,
-                    amount: selectedBatch.batch_fee,
-                    utr: paymentUtr
+                    amount: paymentMethod === 'cash' ? paymentAmount : paymentDue,
+                    paymentMethod,
+                    ...(paymentMethod === 'upi' ? { utr: paymentUtr } : {})
                 })
             });
             setPendingBatchIds((current) => [...new Set([...current, selectedBatch._id])]);
+            refreshEnrollments().catch((refreshError) => setError(refreshError.message));
             setNotice(result.message);
             setSelectedBatch(null);
             setPaymentUtr('');
+            setPaymentAmount('');
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -451,6 +472,13 @@ const Batches = () => {
                         <div className="catalog-card-content">
                             <p className="catalog-card-eyebrow">Batch {item.batch_id}</p>
                             <h2><Link className="catalog-card-title-link" to={`/batches/${encodeURIComponent(item._id)}`}>{item.batch_name}</Link></h2>
+                            <RatingWidget
+                                itemType="batch"
+                                itemId={item._id}
+                                ratingAverage={item.ratingAverage}
+                                ratingCount={item.ratingCount}
+                                compact
+                            />
                             <dl className="catalog-card-details">
                                 <div><dt>Duration</dt><dd>{item.batch_duration}</dd></div>
                                 <div><dt>Language</dt><dd>{item.batch_language}</dd></div>
@@ -487,31 +515,81 @@ const Batches = () => {
                             )}
                             {user?.role === 'student' && selectedBatch?._id === item._id && (
                                 <div className="course-payment-panel">
-                                    <h3>Pay ₹{Number(item.batch_fee).toLocaleString('en-IN')} for {item.batch_name}</h3>
-                                    <p>Scan the QR code or open your UPI app. Your enrollment will be enabled after an administrator verifies your payment.</p>
-                                    {paymentQr?.intent === paymentIntent && (
-                                        <div className="course-payment-qr">
-                                            <img src={paymentQr.image} alt={`UPI payment QR for ${item.batch_name}`} />
-                                        </div>
-                                    )}
-                                    {paymentIntent && <a className="course-payment-upi-link" href={paymentIntent}>Open UPI app</a>}
-                                    <form className="course-payment-form" onSubmit={submitBatchPayment}>
+                                    <h3>Pay ₹{paymentDue.toLocaleString('en-IN')} for {item.batch_name}</h3>
+                                    <p>Paid so far: ₹{Number(batchPaymentBalances[item._id]?.paidAmount ?? 0).toLocaleString('en-IN')} · Remaining: ₹{paymentDue.toLocaleString('en-IN')}</p>
+                                    <fieldset className="course-payment-methods">
+                                        <legend>Choose payment method</legend>
                                         <label>
-                                            UPI transaction reference (UTR)
                                             <input
-                                                type="text"
-                                                value={paymentUtr}
-                                                onChange={(event) => setPaymentUtr(event.target.value)}
-                                                minLength="6"
-                                                maxLength="80"
-                                                pattern="[A-Za-z0-9/-]{6,80}"
-                                                autoComplete="off"
-                                                required
+                                                type="radio"
+                                                name={`batch-payment-${item._id}`}
+                                                value="upi"
+                                                checked={paymentMethod === 'upi'}
+                                                disabled={!upi?.enabled}
+                                                onChange={() => setPaymentMethod('upi')}
                                             />
+                                            UPI
                                         </label>
-                                        <p>Only submit after the UPI app confirms the transfer. Payment is not automatically verified.</p>
-                                        <button type="submit" disabled={isSubmittingPayment || !paymentIntent}>
-                                            {isSubmittingPayment ? 'Submitting…' : 'Submit payment for verification'}
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name={`batch-payment-${item._id}`}
+                                                value="cash"
+                                                checked={paymentMethod === 'cash'}
+                                                onChange={() => setPaymentMethod('cash')}
+                                            />
+                                            Cash
+                                        </label>
+                                    </fieldset>
+                                    {!upi?.enabled && <p>UPI is not configured. You can still select cash.</p>}
+                                    {paymentMethod === 'upi' ? (
+                                        <>
+                                            <p>Scan the QR code or open your UPI app. Your enrollment will be enabled after an administrator verifies your payment.</p>
+                                            {paymentQr?.intent === paymentIntent && (
+                                                <div className="course-payment-qr">
+                                                    <img src={paymentQr.image} alt={`UPI payment QR for ${item.batch_name}`} />
+                                                </div>
+                                            )}
+                                            {paymentIntent && <a className="course-payment-upi-link" href={paymentIntent}>Open UPI app</a>}
+                                        </>
+                                    ) : (
+                                        <p>Pay any amount up to the remaining balance in cash. Hand it to the owner first; enrollment will be enabled after the owner confirms receipt.</p>
+                                    )}
+                                    <form className="course-payment-form" onSubmit={submitBatchPayment}>
+                                        {paymentMethod === 'cash' && (
+                                            <label className="course-installment-amount">
+                                                Cash installment amount (₹)
+                                                <input
+                                                    type="number"
+                                                    min="0.01"
+                                                    max={paymentDue}
+                                                    step="0.01"
+                                                    value={paymentAmount}
+                                                    onChange={(event) => setPaymentAmount(event.target.value)}
+                                                    required
+                                                />
+                                            </label>
+                                        )}
+                                        {paymentMethod === 'upi' && (
+                                            <>
+                                                <label>
+                                                    UPI transaction reference (UTR)
+                                                    <input
+                                                        type="text"
+                                                        value={paymentUtr}
+                                                        onChange={(event) => setPaymentUtr(event.target.value)}
+                                                        minLength="6"
+                                                        maxLength="80"
+                                                        pattern="[A-Za-z0-9/-]{6,80}"
+                                                        autoComplete="off"
+                                                        required
+                                                    />
+                                                </label>
+                                                <p>Only submit after the UPI app confirms the transfer. Payment is not automatically verified.</p>
+                                            </>
+                                        )}
+                                        <button type="submit" disabled={isSubmittingPayment || (paymentMethod === 'upi' ? !paymentIntent : !canSubmitCashPayment)}>
+                                            {isSubmittingPayment ? 'Submitting…' : paymentMethod === 'cash' ? 'Record cash payment' : 'Submit payment for verification'}
                                         </button>
                                         <button type="button" onClick={() => setSelectedBatch(null)} disabled={isSubmittingPayment}>Cancel</button>
                                     </form>

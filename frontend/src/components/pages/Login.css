@@ -201,7 +201,12 @@
 }
 
 .auth-input-wrap select option {
-  color: #000;
+  background-color: #fff;
+  color: #29293d;
+}
+
+.auth-select-wrap select {
+  color-scheme: light;
 }
 
 .auth-input-wrap input::placeholder {

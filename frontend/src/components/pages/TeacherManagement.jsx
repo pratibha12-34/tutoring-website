@@ -10,6 +10,9 @@ const EMPTY_TEACHER = { name: '', subject: '', language: '', salary: '', upiVpa:
 const TeacherManagement = () => {
     const [searchParams] = useSearchParams();
     const [teachers, setTeachers] = useState([]);
+    const [applications, setApplications] = useState([]);
+    const [applicationSalaries, setApplicationSalaries] = useState({});
+    const [reviewingId, setReviewingId] = useState('');
     const [form, setForm] = useState(EMPTY_TEACHER);
     const [editingId, setEditingId] = useState('');
     const [showForm, setShowForm] = useState(searchParams.get('action') === 'add');
@@ -20,9 +23,16 @@ const TeacherManagement = () => {
         setTeachers(await apiRequest('/teachers/admin'));
     }
 
+    async function loadApplications() {
+        setApplications(await apiRequest('/teacher-applications/admin'));
+    }
+
     useEffect(() => {
         apiRequest('/teachers/admin')
             .then(setTeachers)
+            .catch((requestError) => setError(requestError.message));
+        apiRequest('/teacher-applications/admin')
+            .then(setApplications)
             .catch((requestError) => setError(requestError.message));
     }, []);
 
@@ -78,6 +88,31 @@ const TeacherManagement = () => {
         }
     }
 
+    async function reviewApplication(event, application, action) {
+        event?.preventDefault();
+        if (action === 'reject' && !window.confirm(`Reject ${application.name}'s teacher application?`)) return;
+        setError('');
+        setNotice('');
+        setReviewingId(application.id);
+        try {
+            await apiRequest(`/teacher-applications/admin/${application.id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    action,
+                    ...(action === 'accept' ? { salary: applicationSalaries[application.id] } : {})
+                })
+            });
+            await Promise.all([loadTeachers(), loadApplications()]);
+            setNotice(action === 'accept'
+                ? `${application.name}'s application was accepted and the teacher profile is active.`
+                : `${application.name}'s application was rejected.`);
+        } catch (requestError) {
+            setError(requestError.message);
+        } finally {
+            setReviewingId('');
+        }
+    }
+
     return (
         <main className="teacher-management-page">
             <nav className="teacher-management-nav">
@@ -94,6 +129,64 @@ const TeacherManagement = () => {
             </header>
             {error && <p className="teacher-management-message error" role="alert">{error}</p>}
             {notice && <p className="teacher-management-message success" role="status">{notice}</p>}
+            <section className="teacher-applications" id="applications" aria-labelledby="teacher-applications-title">
+                <div className="teacher-applications-heading">
+                    <div>
+                        <p>RECRUITMENT</p>
+                        <h2 id="teacher-applications-title">Pending applications</h2>
+                    </div>
+                    <span>{applications.length} awaiting review</span>
+                </div>
+                {applications.length === 0 ? (
+                    <p className="teacher-management-empty">There are no pending teacher applications.</p>
+                ) : (
+                    <div className="teacher-applications-grid">
+                        {applications.map((application) => (
+                            <article className="teacher-application-card" key={application.id}>
+                                <header>
+                                    <div>
+                                        <h3>{application.name}</h3>
+                                        <p>{application.subject} · {application.language}</p>
+                                    </div>
+                                    <span>{application.source === 'account_registration' ? 'Account application' : 'Public enquiry'}</span>
+                                </header>
+                                <dl>
+                                    {application.username && <div><dt>Username</dt><dd>{application.username}</dd></div>}
+                                    <div><dt>Email</dt><dd><a href={`mailto:${application.email}`}>{application.email}</a></dd></div>
+                                    <div><dt>Phone</dt><dd><a href={`tel:${application.phone}`}>{application.phone}</a></dd></div>
+                                    <div><dt>Current monthly salary</dt><dd>{application.currentSalary == null ? 'Not provided' : `₹${Number(application.currentSalary).toLocaleString('en-IN')}`}</dd></div>
+                                    <div><dt>Expected monthly salary</dt><dd>₹{Number(application.expectedSalary).toLocaleString('en-IN')}</dd></div>
+                                    <div><dt>Submitted</dt><dd>{new Date(application.submittedAt).toLocaleDateString()}</dd></div>
+                                </dl>
+                                {application.message && <p className="teacher-application-message">{application.message}</p>}
+                                <a className="teacher-application-resume" href={application.resume.url} target="_blank" rel="noreferrer">
+                                    View resume ({application.resume.fileName})
+                                </a>
+                                <form className="teacher-application-review" onSubmit={(event) => reviewApplication(event, application, 'accept')}>
+                                    <label>Agreed monthly salary (₹)
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value={applicationSalaries[application.id] ?? ''}
+                                            onChange={(event) => setApplicationSalaries((current) => ({ ...current, [application.id]: event.target.value }))}
+                                            required
+                                        />
+                                    </label>
+                                    <div>
+                                        <button type="submit" disabled={reviewingId === application.id}>
+                                            {reviewingId === application.id ? 'Saving…' : 'Accept & activate'}
+                                        </button>
+                                        <button type="button" className="teacher-application-reject" disabled={reviewingId === application.id} onClick={(event) => reviewApplication(event, application, 'reject')}>
+                                            Reject
+                                        </button>
+                                    </div>
+                                </form>
+                            </article>
+                        ))}
+                    </div>
+                )}
+            </section>
             {showForm && (
                 <form className="teacher-management-form" onSubmit={saveTeacher}>
                     <h2>{editingId ? 'Edit teacher' : 'Add teacher'}</h2>

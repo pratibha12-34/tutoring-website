@@ -11,6 +11,9 @@ const enrollmentsRouter = require('./routes/enrollments');
 const teachersRouter = require('./routes/teachers');
 const attendanceRouter = require('./routes/attendance');
 const studentsRouter = require('./routes/students');
+const ratingsRouter = require('./routes/ratings');
+const playArenaRouter = require('./routes/playArena');
+const teacherApplicationsRouter = require('./routes/teacherApplications');
 
 const app = express();
 
@@ -32,8 +35,11 @@ app.use('/notes', notesRouter);
 app.use('/enquiries', enquiriesRouter);
 app.use('/enrollments', enrollmentsRouter);
 app.use('/teachers', teachersRouter);
+app.use('/teacher-applications', teacherApplicationsRouter);
 app.use('/attendance', attendanceRouter);
 app.use('/students', studentsRouter);
+app.use('/ratings', ratingsRouter);
+app.use('/play-arena', playArenaRouter);
 
 app.get('/', (req, res) => {
     res.send('This is the backend API.');

@@ -3,7 +3,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const { createCourse, getCourses, getCourseById, getCourseContent, updateCourse, deleteCourse} = require('../controllers/courseController');
 const { createUploadUrl, saveUploadedVideo, removeUploadedVideo } = require('../controllers/videoController');
-const { authenticate, requireRole } = require('../middleware/auth');
+const { authenticate, requireRole, requireApprovedTeacher } = require('../middleware/auth');
 
 router.post('/', authenticate, requireRole('admin'), async(req, res)=>{
     try{
@@ -24,7 +24,7 @@ router.get('/',async(req, res)=>{
     }
 });
 
-router.get('/:id/content', authenticate, getCourseContent);
+router.get('/:id/content', authenticate, requireApprovedTeacher, getCourseContent);
 router.post('/:id/videos/upload-url', authenticate, requireRole('admin'), createUploadUrl('course'));
 router.post('/:id/videos', authenticate, requireRole('admin'), saveUploadedVideo('course'));
 router.delete('/:id/videos/:videoId', authenticate, requireRole('admin'), removeUploadedVideo('course'));

@@ -80,6 +80,27 @@
   font-size: 3.4rem;
 }
 
+.student-profile-trigger {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.student-profile-trigger:hover {
+  transform: rotate(0) scale(1.03);
+  box-shadow: 0 0 38px rgb(255 255 255 / 20%), inset 0 0 24px rgb(255 255 255 / 8%);
+}
+
+.student-profile-trigger:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.student-profile-trigger[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 75%);
+}
+
 .section-icon {
   display: inline-grid;
   flex: 0 0 auto;
@@ -87,6 +108,40 @@
   height: 42px;
   place-items: center;
   border-radius: 14px;
+}
+
+.dashboard-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 5px;
+  border: 1px solid #e9e8f0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 78%);
+  width: fit-content;
+}
+
+.dashboard-tabs button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #646477;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.dashboard-tabs button[aria-pressed="true"] {
+  background: #684ce0;
+  color: #fff;
+}
+
+.dashboard-tabs button:focus-visible {
+  outline: 3px solid rgb(104 76 224 / 30%);
+  outline-offset: 2px;
 }
 
 .section-icon.icon-green {
@@ -382,6 +437,20 @@
 
 [data-theme="dark"] .section-icon.icon-green {
   box-shadow: 0 0 22px rgb(71 194 139 / 24%);
+}
+
+[data-theme="dark"] .dashboard-tabs {
+  border-color: #393646;
+  background: rgb(36 34 47 / 82%);
+}
+
+[data-theme="dark"] .dashboard-tabs button {
+  color: #d0cddd;
+}
+
+[data-theme="dark"] .dashboard-tabs button[aria-pressed="true"] {
+  background: #684ce0;
+  color: #fff;
 }
 
 [data-theme="dark"] .auth-topbar .theme-toggle {

@@ -17,12 +17,34 @@ function validateTeacher(body) {
     return { value: { name, subject, language, salary, upiVpa } };
 }
 
-async function getTeachers(req, res) {
+async function getMyTeacherSalary(req, res) {
     try {
-        return res.json(await Teacher.find().sort({ name: 1 }).lean());
+        const linkedProfile = await Teacher.findOne({ accountId: req.auth.userId })
+            .select('name subject salary')
+            .lean();
+        if (linkedProfile) return res.json([linkedProfile]);
+
+        const escapedUsername = req.auth.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const teachers = await Teacher.find({
+            accountId: null,
+            name: { $regex: `^${escapedUsername}$`, $options: 'i' }
+        })
+            .select('name subject salary')
+            .lean();
+        if (teachers.length === 0) {
+            return res.status(404).json({
+                error: `No salary profile matches your username "${req.auth.username}". Ask an administrator to make the teacher profile name match your username.`
+            });
+        }
+        if (teachers.length > 1) {
+            return res.status(409).json({
+                error: 'Multiple salary profiles match your username. Ask an administrator to make the teacher profile names unique.'
+            });
+        }
+        return res.json(teachers);
     } catch (error) {
-        console.error('Could not load teacher profiles:', error);
-        return res.status(500).json({ error: 'Could not load teachers.' });
+        console.error('Could not load the teacher salary profile:', error);
+        return res.status(500).json({ error: 'Could not load your salary details.' });
     }
 }
 
@@ -161,7 +183,7 @@ async function recordTeacherSalaryPayout(req, res) {
 }
 
 module.exports = {
-    getTeachers,
+    getMyTeacherSalary,
     getAdminTeachers,
     createTeacher,
     updateTeacher,

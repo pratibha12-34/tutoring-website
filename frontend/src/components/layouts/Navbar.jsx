@@ -1,7 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AccountCircle, ArrowForward, MoreVert } from '@mui/icons-material';
+import {
+    AccountCircle,
+    ArrowForward,
+    AutoStoriesOutlined,
+    ContactSupportOutlined,
+    GroupsOutlined,
+    HomeOutlined,
+    InfoOutlined,
+    LoginOutlined,
+    LogoutOutlined,
+    MenuBookOutlined,
+    MoreVert,
+    PersonAddAlt1Outlined,
+    QuestionAnswerOutlined,
+    SportsEsportsOutlined
+} from '@mui/icons-material';
 import ThemeToggle from '../ThemeToggle.jsx';
 import { useAuth } from '../auth-context.js';
 
@@ -36,14 +51,14 @@ const Navbar = () => {
 
     return (
         <>
-            <Link className="nav-secondary" to="/">Home</Link>
-            <Link className="nav-secondary" to="/about">About</Link>
-            <Link className="nav-secondary" to="/allbatches">Batch</Link>
-            <Link className="nav-secondary" to="/allcourses">Courses</Link>
-            <Link className="nav-secondary" to="/notes">Notes</Link>
-            <Link className="nav-featured" to="/play-arena">Play Arena</Link>
-            <Link className="nav-secondary" to="/contact">Contact</Link>
-            <Link className="nav-enquiry" to="/contact#send-enquiry">Enquiry <ArrowForward /></Link>
+            <Link className="nav-secondary" to="/"><HomeOutlined aria-hidden="true" />Home</Link>
+            <Link className="nav-secondary" to="/about"><InfoOutlined aria-hidden="true" />About</Link>
+            <Link className="nav-secondary" to="/allbatches"><GroupsOutlined aria-hidden="true" />Batch</Link>
+            <Link className="nav-secondary" to="/allcourses"><AutoStoriesOutlined aria-hidden="true" />Courses</Link>
+            <Link className="nav-secondary" to="/notes"><MenuBookOutlined aria-hidden="true" />Notes</Link>
+            <Link className="nav-featured" to="/play-arena"><SportsEsportsOutlined aria-hidden="true" />Play Arena</Link>
+            <Link className="nav-secondary" to="/contact"><ContactSupportOutlined aria-hidden="true" />Contact</Link>
+            <Link className="nav-enquiry" to="/contact#send-enquiry"><QuestionAnswerOutlined aria-hidden="true" />Enquiry <ArrowForward /></Link>
             {user ? (
                 <div className="account-actions">
                     <Link className="profile-link" to={`/${user.role}`} aria-label={`${user.username}'s profile`} title={`${user.username}'s profile`}>
@@ -56,15 +71,15 @@ const Navbar = () => {
                         {menuOpen && (
                             <div className="account-menu-options" id="account-menu-options">
                                 <span className="account-menu-username">{user.username}</span>
-                                <button type="button" onClick={handleSignOut}>Logout</button>
+                                <button type="button" onClick={handleSignOut}><LogoutOutlined aria-hidden="true" />Logout</button>
                             </div>
                         )}
                     </div>
                 </div>
             ) : (
                 <>
-                    <Link className="nav-login" to="/login">Sign in</Link>
-                    <Link className="nav-register" to="/register">Get started <ArrowForward /></Link>
+                    <Link className="nav-login" to="/login"><LoginOutlined aria-hidden="true" />Sign in</Link>
+                    <Link className="nav-register" to="/register"><PersonAddAlt1Outlined aria-hidden="true" />Get started <ArrowForward /></Link>
                 </>
             )}
             <ThemeToggle />

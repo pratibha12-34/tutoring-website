@@ -3,7 +3,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const { createBatch, getBatches, getBatchById, getBatchContent, updateBatch, deleteBatch} = require('../controllers/batchController');
 const { createUploadUrl, saveUploadedVideo, removeUploadedVideo } = require('../controllers/videoController');
-const { authenticate, requireRole } = require('../middleware/auth');
+const { authenticate, requireRole, requireApprovedTeacher } = require('../middleware/auth');
 
 router.post('/', authenticate, requireRole('admin'), async (req,res) => {
     try{
@@ -24,7 +24,7 @@ router.get('/', async(req,res) => {
     }
 });
 
-router.get('/:id/content', authenticate, getBatchContent);
+router.get('/:id/content', authenticate, requireApprovedTeacher, getBatchContent);
 router.post('/:id/videos/upload-url', authenticate, requireRole('admin'), createUploadUrl('batch'));
 router.post('/:id/videos', authenticate, requireRole('admin'), saveUploadedVideo('batch'));
 router.delete('/:id/videos/:videoId', authenticate, requireRole('admin'), removeUploadedVideo('batch'));

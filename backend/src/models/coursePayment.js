@@ -12,6 +12,12 @@ const coursePaymentSchema = new mongoose.Schema({
         default: 'course',
         required: true
     },
+    paymentMethod: {
+        type: String,
+        enum: ['upi', 'cash'],
+        default: 'upi',
+        required: true
+    },
     courseId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Course',
@@ -25,6 +31,10 @@ const coursePaymentSchema = new mongoose.Schema({
     amount: {
         type: Number,
         required: true,
+        min: 0.01
+    },
+    totalAmount: {
+        type: Number,
         min: 0.01
     },
     utr: {

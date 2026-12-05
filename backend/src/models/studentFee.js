@@ -6,9 +6,17 @@ const studentFeePaymentSchema = new mongoose.Schema({
         required: true,
         min: 0.01
     },
+    paymentMethod: {
+        type: String,
+        enum: ['upi', 'cash'],
+        default: 'upi',
+        required: true
+    },
     utr: {
         type: String,
-        required: true,
+        required() {
+            return this.paymentMethod === 'upi';
+        },
         trim: true,
         uppercase: true,
         minlength: 6,

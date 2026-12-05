@@ -1,8 +1,10 @@
 const Batch = require('../models/batches');
 const Enrollment = require('../models/enrollment');
+const Rating = require('../models/rating');
 const mongoose = require('mongoose');
 const { hasApprovedEnrollment } = require('../utils/learningLinks');
 const { getReadUrls, deleteObjects } = require('../services/r2Storage');
+const { addRatingSummaries } = require('../services/ratingSummaries');
 
 async function createBatch(data){
     return Batch.create({
@@ -21,13 +23,16 @@ async function createBatch(data){
 }
 
 async function getBatches(){
-    return Batch.find().select('-batch_videos -batch_live_class_url -batch_video_files');
+    const batches = await Batch.find().select('-batch_videos -batch_live_class_url -batch_video_files').lean();
+    return addRatingSummaries(batches, 'batch');
 
 }
 
 async function getBatchById(id) {
     if (!mongoose.isValidObjectId(id)) return null;
-    return Batch.findById(id).select('-batch_videos -batch_live_class_url -batch_video_files').lean();
+    const batch = await Batch.findById(id).select('-batch_videos -batch_live_class_url -batch_video_files').lean();
+    if (!batch) return null;
+    return (await addRatingSummaries([batch], 'batch'))[0];
 }
 
 async function getBatchContent(req, res) {
@@ -79,7 +84,10 @@ async function deleteBatch(id){
     await deleteObjects((batch.batch_video_files || []).map((video) => video.objectKey));
     const deletedBatch = await Batch.findByIdAndDelete(id);
     if (deletedBatch) {
-        await Enrollment.deleteMany({ itemType: 'batch', itemId: deletedBatch._id });
+        await Promise.all([
+            Enrollment.deleteMany({ itemType: 'batch', itemId: deletedBatch._id }),
+            Rating.deleteMany({ itemType: 'batch', itemId: deletedBatch._id })
+        ]);
     }
     return deletedBatch;
 }

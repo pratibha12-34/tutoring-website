@@ -2,6 +2,28 @@
     min-width: 190px;
 }
 
+.teacher-salary-refresh {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 10px;
+    padding: 7px 11px;
+    border: 1px solid #e3e1ec;
+    border-radius: 8px;
+    background: #fff;
+    color: #5f4bc4;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.teacher-salary-refresh:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
 .teacher-payout-cell > span {
     display: block;
     overflow-wrap: anywhere;

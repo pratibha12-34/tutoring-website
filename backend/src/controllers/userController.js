@@ -24,7 +24,7 @@ async function login(req, res) {
     }
 
     try {
-        const user = await Register.findOne({ username }).select('+passwordHash');
+        const user = await Register.findOne({ username }).select('+passwordHash +teacherApplicationStatus');
         if (!user) {
             return res.status(401).json({ error: 'Invalid username or password.' });
         }
@@ -62,7 +62,10 @@ async function login(req, res) {
             user: {
                 username: user.username,
                 email: user.email,
-                role: user.role
+                role: user.role,
+                ...(user.role === 'teacher'
+                    ? { teacherApplicationStatus: user.teacherApplicationStatus || 'accepted' }
+                    : {})
             }
         });
     } catch (err) {

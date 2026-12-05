@@ -1,0 +1,146 @@
+.rating-widget {
+    display: grid;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid #e8e5f1;
+    border-radius: 12px;
+    background: #fff;
+    color: #555468;
+}
+
+.rating-summary,
+.rating-submission {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+}
+
+.rating-summary {
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.rating-stars {
+    display: inline-flex;
+    align-items: center;
+    color: #e5a317;
+}
+
+.rating-stars svg {
+    display: block;
+    font-size: 1.15rem;
+}
+
+.rating-submission {
+    min-height: 34px;
+    font-size: 0.82rem;
+}
+
+.rating-submission-label,
+.rating-submission-status {
+    color: #737386;
+}
+
+.rating-submission > a {
+    color: #684ce0;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.rating-submission > a:hover {
+    text-decoration: underline;
+}
+
+.rating-input-stars {
+    gap: 2px;
+}
+
+.rating-input-stars button {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.rating-input-stars button:hover:not(:disabled),
+.rating-input-stars button:focus-visible {
+    background: #fff3d2;
+}
+
+.rating-input-stars button:focus-visible {
+    outline: 2px solid #684ce0;
+    outline-offset: 1px;
+}
+
+.rating-input-stars button:disabled {
+    cursor: wait;
+}
+
+.rating-input-stars button svg {
+    font-size: 1.35rem;
+}
+
+.rating-message {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+.rating-error {
+    color: #b33d39;
+}
+
+.rating-notice {
+    color: #278359;
+}
+
+.rating-widget-compact {
+    gap: 8px;
+    margin-top: 14px;
+    padding: 11px 12px;
+}
+
+.rating-widget-compact .rating-summary,
+.rating-widget-compact .rating-submission {
+    gap: 6px;
+    font-size: 0.78rem;
+}
+
+.rating-widget-compact .rating-stars svg {
+    font-size: 1rem;
+}
+
+.rating-widget-compact .rating-input-stars button {
+    width: 27px;
+    height: 27px;
+}
+
+.rating-widget-compact .rating-input-stars button svg {
+    font-size: 1.2rem;
+}
+
+[data-theme="dark"] .rating-widget {
+    border-color: #393646;
+    background: #24222f;
+    color: #d0cddd;
+}
+
+[data-theme="dark"] .rating-submission-label,
+[data-theme="dark"] .rating-submission-status {
+    color: #b7b4c5;
+}
+
+[data-theme="dark"] .rating-submission > a {
+    color: #c1b4ff;
+}
+
+[data-theme="dark"] .rating-input-stars button:hover:not(:disabled),
+[data-theme="dark"] .rating-input-stars button:focus-visible {
+    background: #373149;
+}

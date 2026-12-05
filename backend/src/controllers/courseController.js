@@ -1,9 +1,11 @@
 const Course = require('../models/courses');
 const Enrollment = require('../models/enrollment');
 const Note = require('../models/note');
+const Rating = require('../models/rating');
 const mongoose = require('mongoose');
 const { hasApprovedEnrollment } = require('../utils/learningLinks');
 const { getReadUrls, deleteObjects } = require('../services/r2Storage');
+const { addRatingSummaries } = require('../services/ratingSummaries');
 
 async function createCourse(data){
 
@@ -21,13 +23,15 @@ async function createCourse(data){
 }
 
 async function getCourses(){
-    return Course.find().select('-course_videos -course_video_files');
-    
+    const courses = await Course.find().select('-course_videos -course_video_files').lean();
+    return addRatingSummaries(courses, 'course');
 } 
 
 async function getCourseById(id) {
     if (!mongoose.isValidObjectId(id)) return null;
-    return Course.findById(id).select('-course_videos -course_video_files').lean();
+    const course = await Course.findById(id).select('-course_videos -course_video_files').lean();
+    if (!course) return null;
+    return (await addRatingSummaries([course], 'course'))[0];
 }
 
 async function getCourseContent(req, res) {
@@ -81,6 +85,7 @@ async function deleteCourse(id){
     if (deletedCourse) {
         await Promise.all([
             Enrollment.deleteMany({ itemType: 'course', itemId: deletedCourse._id }),
+            Rating.deleteMany({ itemType: 'course', itemId: deletedCourse._id }),
             Note.deleteMany({ courseId: deletedCourse._id })
         ]);
     }

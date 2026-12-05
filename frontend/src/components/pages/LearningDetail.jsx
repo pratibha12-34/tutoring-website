@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiRequest } from '../api.js';
 import { useAuth } from '../auth-context.js';
 import Seo from '../Seo.jsx';
+import RatingWidget from '../RatingWidget.jsx';
 import './LearningDetail.css';
 
 function getVideoPlayerSource(videoUrl) {
@@ -241,6 +242,13 @@ function LearningDetailContent({ id, type, user }) {
                     )}
                 </div>
             </header>
+
+            <RatingWidget
+                itemType={isCourse ? 'course' : 'batch'}
+                itemId={item._id}
+                ratingAverage={item.ratingAverage}
+                ratingCount={item.ratingCount}
+            />
 
             {isCourse && item.course_description && (
                 <section className="learning-detail-description">

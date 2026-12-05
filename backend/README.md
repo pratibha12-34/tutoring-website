@@ -64,8 +64,52 @@ The admin forms accept MP4, WebM, OGG, MOV, and M4V uploads up to 1 GB per file.
 
 Administrators can upload multiple attachments to each study note: PDF, DOC/DOCX, RTF, PPT/PPTX/ODP, XLS/XLSX/ODS, ODT, TXT, Markdown, CSV, JPEG, PNG, WebP, and GIF files up to 50 MB each. Attachments are stored privately in the same R2 bucket as course and batch videos. The database stores file metadata and object keys; authorized note readers receive short-lived download URLs. Students can open course-specific notes from an enrolled course’s detail page; the API verifies enrollment before returning those notes. The R2 credentials and bucket CORS policy described above are also required for note uploads and downloads. Deleting a note or its course removes its stored attachments.
 
+## Course and batch ratings
+
+Any signed-in account can rate a course or batch from its catalog card or detail page. Ratings are whole numbers from 1 to 5; each account can submit one final rating per item, and ratings cannot be edited. Course and batch listings and detail responses include the average and rating count.
+
+## Student profile photos
+
+Students can upload, replace, or remove a JPEG, PNG, or WebP profile photo up to 5 MB from their profile panel. Photos are uploaded through the authenticated backend and stored in a private Firebase Storage bucket; the API returns a short-lived read URL only to the authenticated student who owns the photo. This upload flow does not use R2 or require Firebase bucket CORS configuration.
+
+Configure these backend environment variables from a Firebase service account and Storage bucket:
+
+| Variable | Description |
+| --- | --- |
+| `FIREBASE_PROJECT_ID` | Firebase project ID |
+| `FIREBASE_CLIENT_EMAIL` | Service account client email |
+| `FIREBASE_PRIVATE_KEY` | Service account private key |
+| `FIREBASE_STORAGE_BUCKET` | Firebase Storage bucket name |
+
+Grant the service account permission to create, read, and delete objects in the bucket. Keep the private key in the backend environment only.
+
 ## Teacher salary payouts
 
 Administrators can add each teacher's UPI ID in teacher management. These IDs and payout references are available only through the admin-only teacher endpoint. The salary panel creates a UPI link and QR code for the current monthly salary; it does not send money or verify settlement. After sending the payment, an administrator must confirm it in the UPI account and record the UTR. A payout can be recorded once per teacher per month, and the same UTR cannot be recorded twice.
 
+The teacher dashboard shows the salary profile linked to that teacher's account. Existing unlinked profiles use a case-insensitive match between the profile name and account username.
+
 Never record a payout before confirming the transfer, and never store UPI PINs, OTPs, or bank credentials in this application.
+
+## Teacher applications
+
+Teacher registrations collect the applicant's name, phone, subject, teaching language, expected monthly salary, optional current salary, and a resume of any file type up to 10 MB. Public visitors can submit the same application from the Contact page without creating an account. Resumes are stored privately in the existing Firebase Storage bucket used for student profile photos. The backend creates a short-lived upload URL and the browser sends file bytes directly to Firebase, avoiding Vercel's request-body limit. Configure the Firebase environment variables and service-account permissions described in the Student profile photos section, and allow the deployed frontend origin to `PUT` files with the `Content-Type` header in the Firebase bucket CORS policy. Resume uploads do not use R2.
+
+Applications appear in **Admin → Teachers → Pending applications**. An administrator can view the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. Existing teacher accounts without an application status remain approved.
+
+## WhatsApp admin notifications
+
+The backend can send WhatsApp template alerts for new tuition requests, student fee payment submissions (including cash), course or batch payment requests, new enquiries and candidate messages, teacher attendance updates, and study-note additions or edits. Alerts are sent only after the related database write succeeds. A WhatsApp delivery failure is logged and does not undo or fail the original request.
+
+Configure these backend-only environment variables:
+
+| Variable | Description |
+| --- | --- |
+| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API access token |
+| `WHATSAPP_PHONE_NUMBER_ID` | Meta phone number ID used to send messages |
+| `WHATSAPP_ADMIN_PHONE` | Admin recipient in international format, such as `+919399051443` |
+| `WHATSAPP_TEMPLATE_NAME` | Approved template name; defaults to `garvit_admin_alert` |
+| `WHATSAPP_TEMPLATE_LANGUAGE` | Approved template language code; defaults to `en_US` |
+| `WHATSAPP_GRAPH_API_VERSION` | Optional Graph API version; defaults to `v23.0` |
+
+Create and approve a Utility template named `garvit_admin_alert` in `en_US` with the body `Garvit admin alert: {{1}}`. The sender supplies the alert details as the single positional body parameter. If using a different approved template, it must also have exactly one positional text parameter, and its name and language must match the configured variables. Keep the access token in the backend environment only; never commit it or expose it to frontend code.

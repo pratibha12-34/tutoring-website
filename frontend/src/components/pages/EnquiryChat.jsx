@@ -135,6 +135,11 @@ const EnquiryChat = () => {
                 )}
             </section>
             <p className="enquiry-chat-privacy">This private link gives access to your enquiry. Keep it to yourself.</p>
+            <section className="enquiry-chat-support" aria-label="Contact Swapnil Sir">
+                <strong>Need more help? Contact Swapnil Sir</strong>
+                <a href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com</a>
+                <a href="tel:+919823662535">9823662535</a>
+            </section>
         </main>
     );
 };

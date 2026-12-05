@@ -3,13 +3,23 @@ import { ArrowForward, AutoStories, EmailOutlined, Lightbulb, School } from '@mu
 import { Link } from 'react-router-dom';
 import Navbar from '../layouts/Navbar.jsx';
 import { API_BASE } from '../api.js';
+import { uploadTeacherResume } from '../fileUploads.js';
 import Seo from '../Seo.jsx';
 import './InfoPages.css';
 
-const contactEmail = import.meta.env.VITE_CONTACT_EMAIL;
-
 const Contact = () => {
-    const [form, setForm] = useState({ name: '', email: '', topic: '', message: '' });
+    const [form, setForm] = useState({
+        name: '',
+        email: '',
+        topic: '',
+        message: '',
+        phone: '',
+        subject: '',
+        language: '',
+        currentSalary: '',
+        expectedSalary: '',
+        resumeFile: null
+    });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
@@ -21,14 +31,44 @@ const Contact = () => {
         setIsSubmitting(true);
 
         try {
-            const response = await fetch(`${API_BASE}/enquiries`, {
+            const isTeacherApplication = form.topic === 'teacher_application';
+            const resume = isTeacherApplication ? await uploadTeacherResume(form.resumeFile) : null;
+            const response = await fetch(`${API_BASE}${isTeacherApplication ? '/teacher-applications' : '/enquiries'}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form)
+                body: JSON.stringify(isTeacherApplication
+                    ? {
+                        name: form.name,
+                        email: form.email,
+                        phone: form.phone,
+                        subject: form.subject,
+                        language: form.language,
+                        currentSalary: form.currentSalary,
+                        expectedSalary: form.expectedSalary,
+                        message: form.message,
+                        resume
+                    }
+                    : {
+                        name: form.name,
+                        email: form.email,
+                        topic: form.topic,
+                        message: form.message
+                    })
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || 'Could not send your enquiry.');
-            setForm({ name: '', email: '', topic: '', message: '' });
+            setForm({
+                name: '',
+                email: '',
+                topic: '',
+                message: '',
+                phone: '',
+                subject: '',
+                language: '',
+                currentSalary: '',
+                expectedSalary: '',
+                resumeFile: null
+            });
             setStatus(result.message || 'Your enquiry was received.');
         } catch (submitError) {
             setError(submitError instanceof Error ? submitError.message : 'Could not send your enquiry. Please try again.');
@@ -89,18 +129,10 @@ const Contact = () => {
                 <span className="contact-option-icon contact-icon-mint"><EmailOutlined /></span>
                 <p className="course-number">GET IN TOUCH</p>
                 <h2>Prefer to send us a note?</h2>
-                {contactEmail ? (
-                    <>
-                        <p>Send your question by email or use the enquiry form to start a private conversation.</p>
-                        <a className="contact-email-link" href={`mailto:${contactEmail}`}>{contactEmail} <ArrowForward /></a>
-                        <Link className="contact-email-link" to="#send-enquiry">Write an enquiry <ArrowForward /></Link>
-                    </>
-                ) : (
-                    <>
-                        <p>A general contact email has not been configured yet. Send an enquiry here to start a private conversation.</p>
-                        <Link className="contact-email-link" to="#send-enquiry">Write an enquiry <ArrowForward /></Link>
-                    </>
-                )}
+                <p>Contact Swapnil Sir directly by email or phone, or use the enquiry form to start a private conversation.</p>
+                <a className="contact-email-link" href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com <ArrowForward /></a>
+                <a className="contact-email-link" href="tel:+919823662535">9823662535 <ArrowForward /></a>
+                <Link className="contact-email-link" to="#send-enquiry">Write an enquiry <ArrowForward /></Link>
             </article>
         </section>
 
@@ -125,11 +157,38 @@ const Contact = () => {
                         <option value="courses">Courses</option>
                         <option value="batches">Batches and classes</option>
                         <option value="account">Account help</option>
+                        <option value="teacher_application">Apply as a teacher</option>
                         <option value="other">Something else</option>
                     </select>
                 </label>
+                {form.topic === 'teacher_application' && (
+                    <>
+                        <label htmlFor="enquiry-phone">Phone number
+                            <input id="enquiry-phone" name="phone" type="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} required />
+                        </label>
+                        <div className="contact-form-row">
+                            <label htmlFor="enquiry-subject">Subject you teach
+                                <input id="enquiry-subject" name="subject" maxLength={100} value={form.subject} onChange={(event) => setForm((current) => ({ ...current, subject: event.target.value }))} required />
+                            </label>
+                            <label htmlFor="enquiry-language">Teaching language
+                                <input id="enquiry-language" name="language" maxLength={80} value={form.language} onChange={(event) => setForm((current) => ({ ...current, language: event.target.value }))} required />
+                            </label>
+                        </div>
+                        <div className="contact-form-row">
+                            <label htmlFor="enquiry-current-salary">Current monthly salary <span>(optional)</span>
+                                <input id="enquiry-current-salary" name="currentSalary" type="number" min="0" step="0.01" value={form.currentSalary} onChange={(event) => setForm((current) => ({ ...current, currentSalary: event.target.value }))} />
+                            </label>
+                            <label htmlFor="enquiry-expected-salary">Expected monthly salary
+                                <input id="enquiry-expected-salary" name="expectedSalary" type="number" min="0.01" step="0.01" value={form.expectedSalary} onChange={(event) => setForm((current) => ({ ...current, expectedSalary: event.target.value }))} required />
+                            </label>
+                        </div>
+                        <label htmlFor="enquiry-resume">Resume (any file format; max 10 MB)
+                            <input id="enquiry-resume" name="resume" type="file" onChange={(event) => setForm((current) => ({ ...current, resumeFile: event.target.files?.[0] || null }))} required />
+                        </label>
+                    </>
+                )}
                 <label htmlFor="enquiry-message">Your message
-                    <textarea id="enquiry-message" name="message" rows={5} minLength={10} maxLength={2000} placeholder="Share a little detail so we can point you in the right direction." value={form.message} onChange={(event) => setForm((current) => ({ ...current, message: event.target.value }))} required />
+                    <textarea id="enquiry-message" name="message" rows={5} maxLength={2000} placeholder="Share a little detail so we can point you in the right direction." value={form.message} onChange={(event) => setForm((current) => ({ ...current, message: event.target.value }))} required={form.topic !== 'teacher_application'} />
                     <span className="contact-form-hint">{form.message.length}/2,000 characters</span>
                 </label>
                 <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Sending enquiry…' : 'Send enquiry'} <ArrowForward /></button>
@@ -162,6 +221,11 @@ const Contact = () => {
 
         <footer className="site-footer">
             <Link className="brand" to="/"><span className="brand-mark"><img src="/assests/logo1.jpeg" alt="" /></span><span>Gar<span className="brand-accent">vit</span></span></Link>
+            <div className="site-footer-contact" aria-label="Contact Swapnil Sir">
+                <strong>Swapnil Sir</strong>
+                <a href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com</a>
+                <a href="tel:+919823662535">9823662535</a>
+            </div>
             <p>Small steps. Bright futures.</p>
             <Link to="/about">Get to know Garvit <ArrowForward /></Link>
         </footer>

@@ -13,7 +13,7 @@ const teacherAttendanceSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['present', 'absent'],
+        enum: ['present', 'absent', 'leave'],
         required: true
     }
 }, { timestamps: true });

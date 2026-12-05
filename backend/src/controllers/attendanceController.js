@@ -1,4 +1,19 @@
 const TeacherAttendance = require('../models/teacherAttendance');
+const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
+
+async function getAttendanceForAdmin(req, res) {
+    try {
+        const attendance = await TeacherAttendance.find()
+            .populate('teacherId', 'username')
+            .sort({ updatedAt: -1 })
+            .limit(50)
+            .lean();
+        return res.json(attendance);
+    } catch (error) {
+        console.error('Could not load teacher attendance updates:', error);
+        return res.status(500).json({ error: 'Could not load teacher attendance updates.' });
+    }
+}
 
 async function getMyAttendance(req, res) {
     try {
@@ -13,9 +28,10 @@ async function markAttendance(req, res) {
     const date = typeof req.body?.date === 'string' ? req.body.date : '';
     const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
     const status = ['p', 'present'].includes(rawStatus) ? 'present'
-        : ['a', 'absent'].includes(rawStatus) ? 'absent' : '';
+        : ['a', 'absent'].includes(rawStatus) ? 'absent'
+            : ['l', 'leave'].includes(rawStatus) ? 'leave' : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !status) {
-        return res.status(400).json({ error: 'Enter today’s date and Present (P) or Absent (A).' });
+        return res.status(400).json({ error: 'Enter a valid date and choose Present, Absent, or Leave.' });
     }
     const parsedDate = new Date(`${date}T00:00:00.000Z`);
     if (Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== date) {
@@ -27,11 +43,13 @@ async function markAttendance(req, res) {
             { $set: { status } },
             { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
         );
-        return res.json({ message: `Attendance marked ${status}.`, attendance });
+        void sendAdminWhatsAppAlert(`Teacher ${req.auth.username} marked attendance ${status} for ${date}.`);
+        const displayStatus = status[0].toUpperCase() + status.slice(1);
+        return res.json({ message: `Attendance marked ${displayStatus}.`, attendance });
     } catch (error) {
         console.error('Could not record teacher attendance:', error);
         return res.status(500).json({ error: 'Could not record attendance. Please try again.' });
     }
 }
 
-module.exports = { getMyAttendance, markAttendance };
+module.exports = { getAttendanceForAdmin, getMyAttendance, markAttendance };

@@ -119,17 +119,39 @@
 .student-tuition-action,
 .student-tuition-cancel {
   width: fit-content;
-  min-height: 38px;
   margin-top: 12px;
-  padding: 0 13px;
   border: 0;
   border-radius: 8px;
-  background: #684ce0;
-  color: #fff;
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 750;
   cursor: pointer;
+}
+
+.student-tuition-action {
+  display: inline-flex;
+  min-width: min(100%, 280px);
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7153de, #5037c7);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgb(104 76 224 / 22%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.student-tuition-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgb(104 76 224 / 30%);
+}
+
+.student-tuition-action:focus-visible {
+  outline: 3px solid rgb(104 76 224 / 40%);
+  outline-offset: 3px;
 }
 
 .student-tuition-payment {
@@ -137,7 +159,11 @@
 }
 
 .student-tuition-cancel {
+  min-height: 38px;
   margin-left: 8px;
+  padding: 0 13px;
+  font-size: 0.8rem;
+  font-weight: 750;
   background: #e8e5f1;
   color: #49465a;
 }
@@ -189,6 +215,69 @@
   line-height: 1.65;
 }
 
+.student-fee {
+  grid-column: 1 / -1;
+}
+
+.student-fee h2 {
+  margin: 0;
+}
+
+.student-fee-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.student-fee-toggle-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-fee-toggle-arrow {
+  flex: 0 0 auto;
+  color: #684ce0;
+  font-size: 2rem !important;
+  transition: transform 180ms ease;
+}
+
+.student-fee-toggle[aria-expanded="true"] .student-fee-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.student-fee-toggle:focus-visible {
+  outline: 3px solid rgb(104 76 224 / 35%);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.student-fee-content {
+  padding-top: 16px;
+}
+
+.student-fee h2 + .student-fee-content {
+  border-top: 1px solid #e8e5f1;
+}
+
+.student-fee-toggle[aria-expanded="true"] {
+  margin-bottom: 12px;
+}
+
+.student-fee [hidden] {
+  display: none;
+}
+
 .student-fee-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -217,6 +306,7 @@
 }
 
 .student-upi-payment,
+.student-cash-payment,
 .student-payment-history {
   margin-top: 20px;
   padding-top: 18px;
@@ -224,10 +314,17 @@
 }
 
 .student-upi-payment h3,
+.student-cash-payment h3,
 .student-payment-history h3 {
   margin: 0 0 12px;
   color: #29293d;
   font-size: 1rem;
+}
+
+.student-cash-payment > p {
+  color: #737386;
+  font-size: 0.82rem;
+  line-height: 1.6;
 }
 
 .student-payment-amount,
@@ -346,7 +443,9 @@
 }
 
 [data-theme="dark"] .student-fee-summary strong,
+[data-theme="dark"] .student-fee-toggle,
 [data-theme="dark"] .student-upi-payment h3,
+[data-theme="dark"] .student-cash-payment h3,
 [data-theme="dark"] .student-payment-history h3 {
   color: #eeedf5;
 }
@@ -358,8 +457,21 @@
 }
 
 [data-theme="dark"] .student-upi-payment,
+[data-theme="dark"] .student-cash-payment,
 [data-theme="dark"] .student-payment-history {
   border-color: #393646;
+}
+
+[data-theme="dark"] .student-fee-toggle-arrow {
+  color: #c1b4ff;
+}
+
+[data-theme="dark"] .student-fee h2 + .student-fee-content {
+  border-color: #393646;
+}
+
+[data-theme="dark"] .student-cash-payment > p {
+  color: #b7b4c5;
 }
 
 [data-theme="dark"] .student-payment-amount,

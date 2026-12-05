@@ -1,0 +1,319 @@
+.play-arena-admin {
+  width: 100%;
+  min-width: 0;
+  margin: 24px auto 0;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid #e9e8f0;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 10px 28px rgb(32 32 51 / 5%);
+}
+
+.play-arena-admin-back {
+  display: inline-flex;
+  margin-bottom: 16px;
+  color: #684ce0;
+  font-size: 0.84rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.play-arena-admin-back:focus-visible {
+  outline: 3px solid rgb(104 76 224 / 30%);
+  outline-offset: 3px;
+}
+
+.play-arena-admin-heading,
+.play-arena-admin-form-heading,
+.play-arena-admin-quiz,
+.play-arena-admin-quiz-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.play-arena-admin-heading h2 {
+  margin: 0;
+}
+
+.play-arena-admin-heading > span,
+.play-arena-admin-quiz > div:first-child > span {
+  color: #777789;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.play-arena-admin-intro {
+  max-width: 760px;
+  margin: 12px 0 18px;
+  color: #737386;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.play-arena-admin-error,
+.play-arena-admin-notice {
+  margin: 12px 0;
+  font-size: 0.86rem;
+}
+
+.play-arena-admin-error { color: #b33d39; }
+.play-arena-admin-notice { color: #278359; }
+
+.play-arena-admin-form {
+  display: grid;
+  gap: 18px;
+  padding: 18px 0 22px;
+  border-top: 1px solid #e9e8f0;
+  border-bottom: 1px solid #e9e8f0;
+}
+
+.play-arena-admin-form-heading h3,
+.play-arena-admin-list h3 {
+  margin: 0;
+  color: #29293f;
+  font-size: 1rem;
+}
+
+.play-arena-admin-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: 12px;
+}
+
+.play-arena-admin-form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #555468;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.play-arena-admin-description {
+  grid-column: 1 / -1;
+}
+
+.play-arena-admin-form input,
+.play-arena-admin-form textarea,
+.play-arena-admin-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #e3e1ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #29293d;
+  font: inherit;
+}
+
+.play-arena-admin-form textarea {
+  resize: vertical;
+}
+
+.play-arena-admin-question {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #e3e1ec;
+  border-radius: 12px;
+}
+
+.play-arena-admin-question legend {
+  padding: 0 6px;
+  color: #684ce0;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.play-arena-admin-remove-question {
+  justify-self: end;
+}
+
+.play-arena-admin-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.play-arena-admin-choice-field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.play-arena-admin-choice-field > button {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #b64d43;
+  cursor: pointer;
+}
+
+.play-arena-admin-question-actions {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.play-arena-admin-question-actions > label {
+  width: min(100%, 360px);
+}
+
+.play-arena-admin button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid #e3e1ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #555468;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.play-arena-admin button:hover:not(:disabled) {
+  border-color: #b9a9ff;
+  color: #684ce0;
+}
+
+.play-arena-admin button:focus-visible {
+  outline: 3px solid rgb(104 76 224 / 30%);
+  outline-offset: 2px;
+}
+
+.play-arena-admin button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.play-arena-admin .play-arena-admin-add-choice,
+.play-arena-admin .play-arena-admin-add-question,
+.play-arena-admin .play-arena-admin-save {
+  border-color: transparent;
+  background: #684ce0;
+  color: #fff;
+}
+
+.play-arena-admin .play-arena-admin-save {
+  justify-self: start;
+  min-height: 44px;
+  padding: 9px 16px;
+}
+
+.play-arena-admin-list {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+}
+
+.play-arena-admin-list > h3 {
+  margin-bottom: 4px;
+}
+
+.play-arena-admin-quiz {
+  padding: 12px 14px;
+  border: 1px solid #e9e8f0;
+  border-radius: 10px;
+}
+
+.play-arena-admin-quiz h4 {
+  margin: 5px 0 0;
+  color: #29293d;
+  font-size: 0.9rem;
+}
+
+.play-arena-admin-quiz-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.play-arena-admin-quiz-actions button:last-child {
+  color: #b33d39;
+}
+
+[data-theme="dark"] .play-arena-admin-intro,
+[data-theme="dark"] .play-arena-admin-heading > span,
+[data-theme="dark"] .play-arena-admin-quiz > div:first-child > span {
+  color: #b7b4c5;
+}
+
+[data-theme="dark"] .play-arena-admin {
+  border-color: #393646;
+  background: rgb(36 34 47 / 90%);
+}
+
+[data-theme="dark"] .play-arena-admin-form,
+[data-theme="dark"] .play-arena-admin-question,
+[data-theme="dark"] .play-arena-admin-quiz {
+  border-color: #393646;
+}
+
+[data-theme="dark"] .play-arena-admin-form-heading h3,
+[data-theme="dark"] .play-arena-admin-list h3,
+[data-theme="dark"] .play-arena-admin-quiz h4 {
+  color: #eeedf5;
+}
+
+[data-theme="dark"] .play-arena-admin-form label {
+  color: #d0cddd;
+}
+
+[data-theme="dark"] .play-arena-admin-form input,
+[data-theme="dark"] .play-arena-admin-form textarea,
+[data-theme="dark"] .play-arena-admin-form select,
+[data-theme="dark"] .play-arena-admin button {
+  border-color: #49465a;
+  background: #1d1b27;
+  color: #eeedf5;
+}
+
+[data-theme="dark"] .play-arena-admin .play-arena-admin-add-choice,
+[data-theme="dark"] .play-arena-admin .play-arena-admin-add-question,
+[data-theme="dark"] .play-arena-admin .play-arena-admin-save {
+  border-color: transparent;
+  background: #684ce0;
+  color: #fff;
+}
+
+[data-theme="dark"] .play-arena-admin .play-arena-admin-choice-field > button {
+  border-color: transparent;
+  background: #3a2828;
+  color: #ffd1c9;
+}
+
+@media (max-width: 680px) {
+  .play-arena-admin-meta,
+  .play-arena-admin-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .play-arena-admin-question-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .play-arena-admin-question-actions > label {
+    width: 100%;
+  }
+
+  .play-arena-admin-quiz {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

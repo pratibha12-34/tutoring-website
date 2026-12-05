@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AccountBalanceWallet, AutoStories, School, WavingHand } from '@mui/icons-material';
+import { AccountBalanceWallet, AccountCircle, KeyboardArrowDown, School, WavingHand } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import ThemeToggle from '../ThemeToggle.jsx';
 import { apiRequest } from '../api.js';
 import Notes from '../layouts/Notes.jsx';
+import Notifications from './Notifications.jsx';
+import StudentProfile from './StudentProfile.jsx';
 import './Dashboard.css';
 import './Student.css';
 
 const Student = () => {
+    const [activeTab, setActiveTab] = useState('dashboard');
     const [enrollments, setEnrollments] = useState({
         courses: [],
         batches: [],
@@ -21,29 +24,30 @@ const Student = () => {
     const [tuitionRequestError, setTuitionRequestError] = useState('');
     const [isLoadingTuitionRequest, setIsLoadingTuitionRequest] = useState(true);
     const [studentFee, setStudentFee] = useState(null);
+    const [isFeeSectionOpen, setIsFeeSectionOpen] = useState(false);
     const [upi, setUpi] = useState(null);
     const [feeLoading, setFeeLoading] = useState(true);
     const [feeError, setFeeError] = useState('');
     const [feeNotice, setFeeNotice] = useState('');
     const [paymentAmount, setPaymentAmount] = useState('');
+    const [cashPaymentAmount, setCashPaymentAmount] = useState('');
     const [transactionReference, setTransactionReference] = useState('');
     const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+    const [isSubmittingCashPayment, setIsSubmittingCashPayment] = useState(false);
     const [paymentQr, setPaymentQr] = useState(null);
-    const [selectedTuitionCourse, setSelectedTuitionCourse] = useState(null);
-    const [tuitionPaymentUtr, setTuitionPaymentUtr] = useState('');
-    const [tuitionPaymentQr, setTuitionPaymentQr] = useState(null);
-    const [isSubmittingTuitionPayment, setIsSubmittingTuitionPayment] = useState(false);
     const [isRefreshingTuitionAccess, setIsRefreshingTuitionAccess] = useState(false);
-    const [tuitionPaymentError, setTuitionPaymentError] = useState('');
-    const [tuitionPaymentNotice, setTuitionPaymentNotice] = useState('');
 
     const remaining = studentFee?.remaining ?? 0;
     const pendingAmount = studentFee?.payments
         ?.filter((payment) => payment.status === 'pending')
         .reduce((total, payment) => total + payment.amount, 0) ?? 0;
-    const availableToPay = Math.max(0, remaining - pendingAmount);
+    const isTuitionPaymentLocked = isLoadingTuitionRequest
+        || Boolean(tuitionRequest?.courses.length && tuitionRequest.status !== 'approved');
+    const availableToPay = Math.max(0, isTuitionPaymentLocked ? 0 : remaining - pendingAmount);
     const amountNumber = Number(paymentAmount);
     const canGeneratePayment = Boolean(upi?.enabled && Number.isFinite(amountNumber) && amountNumber > 0 && amountNumber <= availableToPay);
+    const cashAmountNumber = Number(cashPaymentAmount);
+    const canSubmitCashPayment = Number.isFinite(cashAmountNumber) && cashAmountNumber > 0 && cashAmountNumber <= availableToPay;
     const upiIntent = canGeneratePayment
         ? `upi://pay?${new URLSearchParams({
             pa: upi.vpa,
@@ -53,16 +57,6 @@ const Student = () => {
             tn: 'Garvit Classes fee payment'
         }).toString()}`
         : '';
-    const tuitionUpiIntent = selectedTuitionCourse && upi?.enabled
-        ? `upi://pay?${new URLSearchParams({
-            pa: upi.vpa,
-            pn: upi.merchantName,
-            am: Number(selectedTuitionCourse.course_fee).toFixed(2),
-            cu: 'INR',
-            tn: `Course ${selectedTuitionCourse.course_id}`
-        }).toString()}`
-        : '';
-
     useEffect(() => {
         apiRequest('/enrollments/mine')
             .then(setEnrollments)
@@ -98,7 +92,9 @@ const Student = () => {
                     const pendingTotal = result.fee.payments
                         .filter((payment) => payment.status === 'pending')
                         .reduce((total, payment) => total + payment.amount, 0);
-                    setPaymentAmount(String(Math.max(0, result.fee.remaining - pendingTotal)));
+                    const amountAvailable = String(Math.max(0, result.fee.remaining - pendingTotal));
+                    setPaymentAmount(amountAvailable);
+                    setCashPaymentAmount(amountAvailable);
                 }
             })
             .catch((requestError) => {
@@ -129,87 +125,31 @@ const Student = () => {
         };
     }, [upiIntent]);
 
-    useEffect(() => {
-        let isMounted = true;
-        if (!tuitionUpiIntent) return () => {
-            isMounted = false;
-        };
-        QRCode.toDataURL(tuitionUpiIntent, { width: 220, margin: 2 })
-            .then((image) => {
-                if (isMounted) setTuitionPaymentQr({ intent: tuitionUpiIntent, image });
-            })
-            .catch((qrError) => {
-                if (isMounted) setTuitionPaymentError(qrError.message || 'Could not create the tuition payment QR code.');
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, [tuitionUpiIntent]);
-
-    async function refreshEnrollments() {
-        const result = await apiRequest('/enrollments/mine');
-        setEnrollments(result);
-    }
-
     async function refreshTuitionAccess() {
-        setTuitionPaymentError('');
         setError('');
         setIsRefreshingTuitionAccess(true);
         try {
-            const [request, result] = await Promise.all([
+            const [request, fees] = await Promise.all([
                 apiRequest('/students/tuition-request/mine'),
-                apiRequest('/enrollments/mine')
+                apiRequest('/students/fees/mine')
             ]);
+            const result = await apiRequest('/enrollments/mine');
             setTuitionRequest(request);
             setEnrollments(result);
+            setStudentFee(fees.fee);
+            setUpi(fees.upi);
+            if (fees.fee && fees.fee.remaining > 0) {
+                const pendingTotal = fees.fee.payments
+                    .filter((payment) => payment.status === 'pending')
+                    .reduce((total, payment) => total + payment.amount, 0);
+                const amountAvailable = String(Math.max(0, fees.fee.remaining - pendingTotal));
+                setPaymentAmount(amountAvailable);
+                setCashPaymentAmount(amountAvailable);
+            }
         } catch (requestError) {
             setError(requestError.message);
-            setTuitionPaymentError(requestError.message);
         } finally {
             setIsRefreshingTuitionAccess(false);
-        }
-    }
-
-    async function enrollInFreeTuitionCourse(course) {
-        setTuitionPaymentError('');
-        setTuitionPaymentNotice('');
-        try {
-            const result = await apiRequest('/enrollments', {
-                method: 'POST',
-                body: JSON.stringify({ type: 'course', id: course._id })
-            });
-            await refreshEnrollments();
-            setTuitionPaymentNotice(result.message);
-        } catch (requestError) {
-            setTuitionPaymentError(requestError.message);
-        }
-    }
-
-    async function submitTuitionPayment(event) {
-        event.preventDefault();
-        if (!selectedTuitionCourse) return;
-
-        setTuitionPaymentError('');
-        setTuitionPaymentNotice('');
-        setIsSubmittingTuitionPayment(true);
-        try {
-            const result = await apiRequest('/enrollments', {
-                method: 'POST',
-                body: JSON.stringify({
-                    type: 'course',
-                    id: selectedTuitionCourse._id,
-                    amount: selectedTuitionCourse.course_fee,
-                    utr: tuitionPaymentUtr
-                })
-            });
-            await refreshEnrollments();
-            setTuitionPaymentNotice(result.message);
-            setSelectedTuitionCourse(null);
-            setTuitionPaymentUtr('');
-        } catch (requestError) {
-            setTuitionPaymentError(requestError.message);
-        } finally {
-            setIsSubmittingTuitionPayment(false);
         }
     }
 
@@ -233,6 +173,26 @@ const Student = () => {
         }
     }
 
+    async function submitCashPayment(event) {
+        event.preventDefault();
+        setFeeError('');
+        setFeeNotice('');
+        setIsSubmittingCashPayment(true);
+        try {
+            const result = await apiRequest('/students/fees/payments', {
+                method: 'POST',
+                body: JSON.stringify({ amount: cashPaymentAmount, paymentMethod: 'cash' })
+            });
+            setStudentFee(result.fee);
+            setCashPaymentAmount('');
+            setFeeNotice(result.message);
+        } catch (requestError) {
+            setFeeError(requestError.message);
+        } finally {
+            setIsSubmittingCashPayment(false);
+        }
+    }
+
     return (
         <>
             <ThemeToggle />
@@ -243,13 +203,28 @@ const Student = () => {
                         <h1>Welcome back, learner <WavingHand className="welcome-wave" /></h1>
                         <p>Your courses, batches and notes are all in one place.</p>
                     </div>
-                    <div className="dashboard-header-icon"><AutoStories /></div>
+                    <button
+                        className="dashboard-header-icon student-profile-trigger"
+                        type="button"
+                        aria-label="Open student profile"
+                        aria-pressed={activeTab === 'profile'}
+                        title="Profile"
+                        onClick={() => setActiveTab('profile')}
+                    >
+                        <AccountCircle />
+                    </button>
                 </header>
+                <nav className="dashboard-tabs" aria-label="Student dashboard sections">
+                    <button type="button" aria-pressed={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')}>Dashboard</button>
+                    <button type="button" aria-pressed={activeTab === 'notifications'} onClick={() => setActiveTab('notifications')}>Notifications</button>
+                </nav>
                 {error && <p className="student-data-error" role="alert">{error}</p>}
-                <main>
+                {activeTab === 'notifications' ? <Notifications role="student" /> : activeTab === 'profile' ? (
+                    <main><StudentProfile /></main>
+                ) : <main>
                     <section className="student-courses">
                         <div className="student-section-heading">
-                            <h2><span className="section-icon icon-yellow"><AutoStories /></span>My courses</h2>
+                            <h2><span className="section-icon icon-yellow"><AccountCircle /></span>My courses</h2>
                             <Link to="/allcourses">Explore courses</Link>
                         </div>
                         {loading ? <p>Loading your courses…</p> : enrollments.courses.length ? (
@@ -306,16 +281,14 @@ const Student = () => {
                                     onClick={refreshTuitionAccess}
                                     disabled={isRefreshingTuitionAccess}
                                 >
-                                    {isRefreshingTuitionAccess ? 'Refreshing…' : 'Refresh approval and access status'}
+                                    {isRefreshingTuitionAccess ? 'Refreshing…' : 'Refresh tuition fee and course access'}
                                 </button>
-                                {tuitionPaymentError && <p className="student-data-error" role="alert">{tuitionPaymentError}</p>}
-                                {tuitionPaymentNotice && <p className="student-payment-notice" role="status">{tuitionPaymentNotice}</p>}
                                 <div className="student-learning-list">
                                     {tuitionRequest.courses.map((course) => {
                                         const isEnrolled = enrollments.courses.some((enrolledCourse) => enrolledCourse._id === course._id);
                                         const pendingPayment = (enrollments.pendingCourses ?? []).find((payment) => String(payment.itemId) === course._id);
                                         const fee = Number(course.course_fee ?? 0);
-                                        const isSelectedForPayment = selectedTuitionCourse?._id === course._id;
+                                        const pendingTuitionPayment = studentFee?.payments?.some((payment) => payment.status === 'pending');
                                         return (
                                             <article className="student-learning-card" key={course._id}>
                                                 <p>COURSE {course.course_id}</p>
@@ -339,110 +312,73 @@ const Student = () => {
                                                     </p>
                                                 ) : pendingPayment ? (
                                                     <p className="student-tuition-course-status">
-                                                        Payment of ₹{Number(pendingPayment.amount).toLocaleString('en-IN')} submitted; waiting for administrator verification.
+                                                        {pendingPayment.paymentMethod === 'cash'
+                                                            ? `Cash payment of ₹${Number(pendingPayment.amount).toLocaleString('en-IN')} recorded; waiting for the owner to confirm receipt.`
+                                                            : `Payment of ₹${Number(pendingPayment.amount).toLocaleString('en-IN')} submitted; waiting for administrator verification.`}
                                                     </p>
-                                                ) : fee > 0 ? (
-                                                    <>
-                                                        <p className="student-tuition-course-status">Tuition fee: ₹{fee.toLocaleString('en-IN')}</p>
-                                                        {isSelectedForPayment ? (
-                                                            <div className="student-tuition-payment">
-                                                                {!upi?.enabled ? (
-                                                                    <p>UPI payment is not available yet. Please contact the administrator.</p>
-                                                                ) : (
-                                                                    <>
-                                                                        {tuitionPaymentQr?.intent === tuitionUpiIntent && (
-                                                                            <div className="student-payment-qr">
-                                                                                <img src={tuitionPaymentQr.image} alt={`UPI payment QR for ${course.course_name}`} />
-                                                                                <span>Scan with any UPI app</span>
-                                                                            </div>
-                                                                        )}
-                                                                        <a className="student-upi-link" href={tuitionUpiIntent}>Pay ₹{fee.toLocaleString('en-IN')} with UPI</a>
-                                                                        <p className="student-payment-instructions">
-                                                                            After paying, submit your UTR. Course access and notes are enabled only after an administrator verifies the payment.
-                                                                        </p>
-                                                                        <form className="student-payment-form" onSubmit={submitTuitionPayment}>
-                                                                            <label>
-                                                                                UPI transaction reference (UTR)
-                                                                                <input
-                                                                                    type="text"
-                                                                                    value={tuitionPaymentUtr}
-                                                                                    onChange={(event) => setTuitionPaymentUtr(event.target.value)}
-                                                                                    minLength="6"
-                                                                                    maxLength="80"
-                                                                                    pattern="[A-Za-z0-9/-]{6,80}"
-                                                                                    autoComplete="off"
-                                                                                    required
-                                                                                />
-                                                                            </label>
-                                                                            <button type="submit" disabled={isSubmittingTuitionPayment}>
-                                                                                {isSubmittingTuitionPayment ? 'Submitting…' : 'Submit payment reference'}
-                                                                            </button>
-                                                                        </form>
-                                                                    </>
-                                                                )}
-                                                                <button
-                                                                    className="student-tuition-cancel"
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        setSelectedTuitionCourse(null);
-                                                                        setTuitionPaymentUtr('');
-                                                                        setTuitionPaymentError('');
-                                                                    }}
-                                                                >
-                                                                    Cancel
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            <button
-                                                                className="student-tuition-action"
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    setSelectedTuitionCourse(course);
-                                                                    setTuitionPaymentUtr('');
-                                                                    setTuitionPaymentError('');
-                                                                }}
-                                                            >
-                                                                Pay tuition fee
-                                                            </button>
-                                                        )}
-                                                    </>
                                                 ) : (
-                                                    <button
-                                                        className="student-tuition-action"
-                                                        type="button"
-                                                        onClick={() => enrollInFreeTuitionCourse(course)}
-                                                    >
-                                                        Enroll in free course
-                                                    </button>
+                                                    <p className="student-tuition-course-status">
+                                                        Course fee: ₹{fee.toLocaleString('en-IN')}.{' '}
+                                                        {pendingTuitionPayment
+                                                            ? 'Your tuition payment is waiting for admin confirmation.'
+                                                            : studentFee?.remaining > 0
+                                                                ? `Pay the combined tuition balance of ₹${Number(studentFee.remaining).toLocaleString('en-IN')} in Fees and payments below.`
+                                                                : studentFee && studentFee.remaining <= 0
+                                                                    ? 'Tuition fee paid in full. Refresh course access if this course is not shown under My courses.'
+                                                                    : 'Your combined tuition fee will appear in Fees and payments after approval.'}
+                                                    </p>
                                                 )}
                                             </article>
                                         );
                                     })}
                                 </div>
-                                <p className="student-tuition-help">Paid courses unlock only after the administrator verifies your UPI payment. Free courses can be enrolled after approval. Enrolled courses and their notes are available in your student panel.</p>
+                                {tuitionRequest.status === 'approved' && (
+                                    <a className="student-tuition-action" href="#student-fees" onClick={() => setIsFeeSectionOpen(true)}>Go to tuition fees and payments</a>
+                                )}
+                                <p className="student-tuition-help">Fees for your selected courses are combined after approval. Pay the total in Fees and payments; your selected courses and notes unlock after the full balance is confirmed.</p>
                             </>
                         )}
                     </section>
                     <section className="student-notes">
                         <div className="student-section-heading">
-                            <h2><span className="section-icon icon-yellow"><AutoStories /></span>Notes for my courses</h2>
+                            <h2><span className="section-icon icon-yellow"><AccountCircle /></span>Notes for my courses</h2>
                             <Link to="/notes">Browse notes</Link>
                         </div>
                         <Notes compact key={enrollments.courses.map((course) => course._id).join(':')} />
                     </section>
-                    <section className="student-fee">
-                        <h2><span className="section-icon icon-yellow"><AccountBalanceWallet /></span>Fees and UPI payment</h2>
-                        {feeError && <p className="student-data-error" role="alert">{feeError}</p>}
-                        {feeNotice && <p className="student-payment-notice" role="status">{feeNotice}</p>}
-                        {feeLoading ? <p>Loading your fee details…</p> : !studentFee ? (
-                            <p>Your course fee has not been set yet. Please contact the administrator.</p>
-                        ) : (
-                            <>
+                    <section className="student-fee" id="student-fees">
+                        <h2>
+                            <button
+                                className="student-fee-toggle"
+                                type="button"
+                                aria-expanded={isFeeSectionOpen}
+                                aria-controls="student-fee-content"
+                                onClick={() => setIsFeeSectionOpen((isOpen) => !isOpen)}
+                            >
+                                <span className="student-fee-toggle-title">
+                                    <span className="section-icon icon-yellow"><AccountBalanceWallet /></span>
+                                    Tuition fees and payments
+                                </span>
+                                <KeyboardArrowDown className="student-fee-toggle-arrow" aria-hidden="true" />
+                            </button>
+                        </h2>
+                        <div className="student-fee-content" id="student-fee-content" hidden={!isFeeSectionOpen}>
+                            {feeError && <p className="student-data-error" role="alert">{feeError}</p>}
+                            {feeNotice && <p className="student-payment-notice" role="status">{feeNotice}</p>}
+                            {feeLoading ? <p>Loading your fee details…</p> : !studentFee ? (
+                                <p>{tuitionRequest?.courses.length && tuitionRequest.status !== 'approved'
+                                    ? 'Your selected-course fee will be set after an administrator approves your tuition request.'
+                                    : 'Your tuition fee has not been set yet. Please contact the administrator.'}</p>
+                            ) : (
+                                <>
                                 <div className="student-fee-summary">
                                     <div><span>Total fee</span><strong>₹{Number(studentFee.totalFee).toLocaleString('en-IN')}</strong></div>
                                     <div><span>Paid</span><strong>₹{Number(studentFee.paidAmount).toLocaleString('en-IN')}</strong></div>
                                     <div><span>Balance due</span><strong>₹{Number(remaining).toLocaleString('en-IN')}</strong></div>
                                 </div>
+                                {isTuitionPaymentLocked && (
+                                    <p className="student-payment-instructions">Payment opens after an administrator approves your selected courses.</p>
+                                )}
                                 {availableToPay > 0 && (
                                     <div className="student-upi-payment">
                                         <h3>Pay with your UPI app</h3>
@@ -495,23 +431,47 @@ const Student = () => {
                                         )}
                                     </div>
                                 )}
+                                {availableToPay > 0 && (
+                                    <div className="student-cash-payment">
+                                        <h3>Pay cash to the owner</h3>
+                                        <p>Hand the cash to the owner first. Submit this only after you have paid; the owner will confirm receipt before your balance is updated.</p>
+                                        <form className="student-payment-form" onSubmit={submitCashPayment}>
+                                            <label className="student-payment-amount">
+                                                Cash amount (₹), up to ₹{Number(availableToPay).toLocaleString('en-IN')} available
+                                                <input
+                                                    type="number"
+                                                    min="0.01"
+                                                    max={availableToPay}
+                                                    step="0.01"
+                                                    value={cashPaymentAmount}
+                                                    onChange={(event) => setCashPaymentAmount(event.target.value)}
+                                                    required
+                                                />
+                                            </label>
+                                            <button type="submit" disabled={isSubmittingCashPayment || !canSubmitCashPayment}>
+                                                {isSubmittingCashPayment ? 'Submitting…' : 'Record cash payment'}
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
                                 <div className="student-payment-history">
-                                    <h3>Payment references</h3>
+                                    <h3>Payment history</h3>
                                     {studentFee.payments.length ? (
                                         <ul>
                                             {studentFee.payments.map((payment) => (
                                                 <li key={payment._id}>
-                                                    <span>₹{Number(payment.amount).toLocaleString('en-IN')} · {payment.utr}</span>
+                                                    <span>₹{Number(payment.amount).toLocaleString('en-IN')} · {payment.paymentMethod === 'cash' ? 'Cash' : `UPI · ${payment.utr}`}</span>
                                                     <strong className={`payment-status payment-status-${payment.status}`}>{payment.status}</strong>
                                                 </li>
                                             ))}
                                         </ul>
-                                    ) : <p>No UPI payment references submitted.</p>}
+                                    ) : <p>No payments submitted.</p>}
                                 </div>
-                            </>
-                        )}
+                                </>
+                            )}
+                        </div>
                     </section>
-                </main>
+                </main>}
             </div>
         </>
     );

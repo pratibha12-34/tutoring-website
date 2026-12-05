@@ -118,7 +118,16 @@ const Home = () => {
                 </div>
                 <Link className="banner-button" to="/register">Find your start <ArrowForward /></Link>
             </section>
-            <footer className="site-footer"><Link className="brand" to="/"><span className="brand-mark"><img src="/assests/logo1.jpeg" alt="" /></span><span>Gar<span className="brand-accent">vit</span></span></Link><p>Small steps. Bright futures.</p><Link to="/login">Your learning space <ArrowForward /></Link></footer>
+            <footer className="site-footer">
+                <Link className="brand" to="/"><span className="brand-mark"><img src="/assests/logo1.jpeg" alt="" /></span><span>Gar<span className="brand-accent">vit</span></span></Link>
+                <div className="site-footer-contact" aria-label="Contact Swapnil Sir">
+                    <strong>Swapnil Sir</strong>
+                    <a href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com</a>
+                    <a href="tel:+919823662535">9823662535</a>
+                </div>
+                <p>Small steps. Bright futures.</p>
+                <Link to="/login">Your learning space <ArrowForward /></Link>
+            </footer>
         </main>
     )
 }

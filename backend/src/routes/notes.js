@@ -1,5 +1,5 @@
 const express = require('express');
-const { authenticate, requireRole } = require('../middleware/auth');
+const { authenticate, requireRole, requireApprovedTeacher } = require('../middleware/auth');
 const { getNotes, getCourseNotes, createNote, updateNote, deleteNote } = require('../controllers/noteController');
 const {
     createNoteAttachmentUploadUrl,
@@ -9,8 +9,8 @@ const {
 
 const router = express.Router();
 
-router.get('/course/:courseId', authenticate, getCourseNotes);
-router.get('/', authenticate, getNotes);
+router.get('/course/:courseId', authenticate, requireApprovedTeacher, getCourseNotes);
+router.get('/', authenticate, requireApprovedTeacher, getNotes);
 router.post('/', authenticate, requireRole('admin'), createNote);
 router.post('/:id/attachments/upload-url', authenticate, requireRole('admin'), createNoteAttachmentUploadUrl);
 router.post('/:id/attachments', authenticate, requireRole('admin'), saveNoteAttachment);

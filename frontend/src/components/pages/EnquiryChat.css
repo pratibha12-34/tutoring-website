@@ -212,6 +212,22 @@
   text-align: center;
 }
 
+.enquiry-chat-support {
+  display: flex;
+  width: min(100%, 900px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 12px auto 0;
+  color: #777589;
+  font-size: 0.8rem;
+}
+
+.enquiry-chat-support a {
+  color: #684ce0;
+  text-underline-offset: 3px;
+}
+
 [data-theme="dark"] .enquiry-chat-page {
   background:
     radial-gradient(ellipse at 10% 12%, rgb(255 138 107 / 9%), transparent 30%),
@@ -233,7 +249,8 @@
 [data-theme="dark"] .enquiry-chat-toolbar p,
 [data-theme="dark"] .enquiry-chat-muted,
 [data-theme="dark"] .enquiry-chat-message-meta,
-[data-theme="dark"] .enquiry-chat-privacy {
+[data-theme="dark"] .enquiry-chat-privacy,
+[data-theme="dark"] .enquiry-chat-support {
   color: #aaa7bb;
 }
 

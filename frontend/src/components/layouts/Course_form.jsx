@@ -6,6 +6,7 @@ import { useAuth } from '../auth-context.js';
 import { apiRequest } from '../api.js';
 import { MAX_VIDEO_BYTES, VIDEO_MIME_TYPES, uploadVideoFile } from '../fileUploads.js';
 import Seo from '../Seo.jsx';
+import RatingWidget from '../RatingWidget.jsx';
 import './CatalogCards.css';
 import './Courses.css';
 
@@ -35,17 +36,29 @@ const Course_form = () =>{
     const [search, setSearch] = useState('');
     const [enrolledCourseIds, setEnrolledCourseIds] = useState([]);
     const [pendingCourseIds, setPendingCourseIds] = useState([]);
+    const [tuitionCourseIds, setTuitionCourseIds] = useState([]);
+    const [tuitionRequestStatus, setTuitionRequestStatus] = useState(null);
+    const [coursePaymentBalances, setCoursePaymentBalances] = useState({});
     const [notice, setNotice] = useState('');
     const [upi, setUpi] = useState(null);
     const [selectedCourse, setSelectedCourse] = useState(null);
+    const [paymentMethod, setPaymentMethod] = useState('upi');
+    const [paymentAmount, setPaymentAmount] = useState('');
     const [paymentUtr, setPaymentUtr] = useState('');
     const [paymentQr, setPaymentQr] = useState(null);
     const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
-    const paymentIntent = selectedCourse && upi?.enabled
+    const paymentDue = selectedCourse
+        ? Math.max(0, Number(selectedCourse.course_fee ?? 0) - Number(coursePaymentBalances[selectedCourse._id]?.paidAmount ?? 0))
+        : 0;
+    const paymentAmountNumber = Number(paymentAmount);
+    const canSubmitCashPayment = Number.isFinite(paymentAmountNumber)
+        && paymentAmountNumber > 0
+        && Math.round(paymentAmountNumber * 100) <= Math.round(paymentDue * 100);
+    const paymentIntent = selectedCourse && paymentDue > 0 && paymentMethod === 'upi' && upi?.enabled
         ? `upi://pay?${new URLSearchParams({
             pa: upi.vpa,
             pn: upi.merchantName,
-            am: Number(selectedCourse.course_fee).toFixed(2),
+            am: paymentDue.toFixed(2),
             cu: 'INR',
             tn: `Course ${selectedCourse.course_id}`
         }).toString()}`
@@ -53,6 +66,12 @@ const Course_form = () =>{
     const visibleCourses = courses.filter((course) =>
         course.course_name?.toLowerCase().includes(search.trim().toLowerCase())
     );
+
+    function updatePaymentBalances(result) {
+        setCoursePaymentBalances(Object.fromEntries(
+            (result.paymentBalances?.courses || []).map((balance) => [String(balance.itemId), balance])
+        ));
+    }
     
     
     useEffect(() => {
@@ -67,6 +86,9 @@ const Course_form = () =>{
             .then((result) => {
                 setEnrolledCourseIds(result.courses.map((course) => course._id));
                 setPendingCourseIds(result.pendingCourses.map((payment) => String(payment.itemId)));
+                setTuitionCourseIds(result.tuitionCourseIds || []);
+                setTuitionRequestStatus(result.tuitionRequestStatus || null);
+                updatePaymentBalances(result);
             })
             .catch((err) => setError(err.message));
     }, [user]);
@@ -100,7 +122,10 @@ const Course_form = () =>{
     async function refreshEnrollments() {
         const result = await apiRequest('/enrollments/mine');
         setEnrolledCourseIds(result.courses.map((course) => course._id));
-        setPendingCourseIds(result.pendingCourses.map((payment) => String(payment.courseId)));
+        setPendingCourseIds(result.pendingCourses.map((payment) => String(payment.itemId)));
+        setTuitionCourseIds(result.tuitionCourseIds || []);
+        setTuitionRequestStatus(result.tuitionRequestStatus || null);
+        updatePaymentBalances(result);
     }
 
 
@@ -236,12 +261,11 @@ const Course_form = () =>{
             return;
         }
         if (fee > 0) {
-            if (!upi?.enabled) {
-                setError('UPI payments are not configured. Please contact the administrator.');
-                return;
-            }
             setSelectedCourse(course);
+            setPaymentMethod(upi?.enabled ? 'upi' : 'cash');
             setPaymentUtr('');
+            const due = Math.max(0, fee - Number(coursePaymentBalances[course._id]?.paidAmount ?? 0));
+            setPaymentAmount(String(due));
             return;
         }
         try {
@@ -269,14 +293,17 @@ const Course_form = () =>{
                 body: JSON.stringify({
                     type: 'course',
                     id: selectedCourse._id,
-                    amount: selectedCourse.course_fee,
-                    utr: paymentUtr
+                    amount: paymentMethod === 'cash' ? paymentAmount : paymentDue,
+                    paymentMethod,
+                    ...(paymentMethod === 'upi' ? { utr: paymentUtr } : {})
                 })
             });
             setPendingCourseIds((current) => [...new Set([...current, selectedCourse._id])]);
+            refreshEnrollments().catch((refreshError) => setError(refreshError.message));
             setNotice(result.message);
             setSelectedCourse(null);
             setPaymentUtr('');
+            setPaymentAmount('');
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -460,6 +487,13 @@ const Course_form = () =>{
                         <div className="catalog-card-content">
                             <p className="catalog-card-eyebrow">Course {item.course_id} · {item.course_duration}</p>
                             <h2><Link className="catalog-card-title-link" to={`/courses/${encodeURIComponent(item._id)}`}>{item.course_name}</Link></h2>
+                            <RatingWidget
+                                itemType="course"
+                                itemId={item._id}
+                                ratingAverage={item.ratingAverage}
+                                ratingCount={item.ratingCount}
+                                compact
+                            />
                             {(item.course_class || item.course_subject) && (
                                 <p className="catalog-card-eyebrow">
                                     {item.course_class}{item.course_class && item.course_subject ? ' · ' : ''}{item.course_subject}
@@ -478,6 +512,14 @@ const Course_form = () =>{
                                         <button type="button" disabled>Enrolled</button>
                                     ) : pendingCourseIds.includes(item._id) ? (
                                         <button type="button" disabled>Payment pending verification</button>
+                                    ) : tuitionCourseIds.includes(item._id) ? (
+                                        tuitionRequestStatus === 'approved' ? (
+                                            <Link className="course-sign-in-link" to="/student">Pay in tuition fees</Link>
+                                        ) : (
+                                            <button type="button" disabled>
+                                                {tuitionRequestStatus === 'rejected' ? 'Tuition request rejected' : 'Tuition approval pending'}
+                                            </button>
+                                        )
                                     ) : (
                                         <button
                                             type="button"
@@ -500,31 +542,81 @@ const Course_form = () =>{
                             )}
                             {user?.role === 'student' && selectedCourse?._id === item._id && (
                                 <div className="course-payment-panel">
-                                    <h3>Pay ₹{Number(item.course_fee).toLocaleString('en-IN')} for {item.course_name}</h3>
-                                    <p>Scan the QR code or open your UPI app. Your enrollment will be enabled after an administrator verifies your payment.</p>
-                                    {paymentQr?.intent === paymentIntent && (
-                                        <div className="course-payment-qr">
-                                            <img src={paymentQr.image} alt={`UPI payment QR for ${item.course_name}`} />
-                                        </div>
-                                    )}
-                                    {paymentIntent && <a className="course-payment-upi-link" href={paymentIntent}>Open UPI app</a>}
-                                    <form className="course-payment-form" onSubmit={submitCoursePayment}>
+                                    <h3>Pay ₹{paymentDue.toLocaleString('en-IN')} for {item.course_name}</h3>
+                                    <p>Paid so far: ₹{Number(coursePaymentBalances[item._id]?.paidAmount ?? 0).toLocaleString('en-IN')} · Remaining: ₹{paymentDue.toLocaleString('en-IN')}</p>
+                                    <fieldset className="course-payment-methods">
+                                        <legend>Choose payment method</legend>
                                         <label>
-                                            UPI transaction reference (UTR)
                                             <input
-                                                type="text"
-                                                value={paymentUtr}
-                                                onChange={(event) => setPaymentUtr(event.target.value)}
-                                                minLength="6"
-                                                maxLength="80"
-                                                pattern="[A-Za-z0-9/-]{6,80}"
-                                                autoComplete="off"
-                                                required
+                                                type="radio"
+                                                name={`course-payment-${item._id}`}
+                                                value="upi"
+                                                checked={paymentMethod === 'upi'}
+                                                disabled={!upi?.enabled}
+                                                onChange={() => setPaymentMethod('upi')}
                                             />
+                                            UPI
                                         </label>
-                                        <p>Only submit after the UPI app confirms the transfer. Payment is not automatically verified.</p>
-                                        <button type="submit" disabled={isSubmittingPayment || !paymentIntent}>
-                                            {isSubmittingPayment ? 'Submitting…' : 'Submit payment for verification'}
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name={`course-payment-${item._id}`}
+                                                value="cash"
+                                                checked={paymentMethod === 'cash'}
+                                                onChange={() => setPaymentMethod('cash')}
+                                            />
+                                            Cash
+                                        </label>
+                                    </fieldset>
+                                    {!upi?.enabled && <p>UPI is not configured. You can still select cash.</p>}
+                                    {paymentMethod === 'upi' ? (
+                                        <>
+                                            <p>Scan the QR code or open your UPI app. Your enrollment will be enabled after an administrator verifies your payment.</p>
+                                            {paymentQr?.intent === paymentIntent && (
+                                                <div className="course-payment-qr">
+                                                    <img src={paymentQr.image} alt={`UPI payment QR for ${item.course_name}`} />
+                                                </div>
+                                            )}
+                                            {paymentIntent && <a className="course-payment-upi-link" href={paymentIntent}>Open UPI app</a>}
+                                        </>
+                                    ) : (
+                                        <p>Pay any amount up to the remaining balance in cash. Hand it to the owner first; enrollment will be enabled after the owner confirms receipt.</p>
+                                    )}
+                                    <form className="course-payment-form" onSubmit={submitCoursePayment}>
+                                        {paymentMethod === 'cash' && (
+                                            <label className="course-installment-amount">
+                                                Cash installment amount (₹)
+                                                <input
+                                                    type="number"
+                                                    min="0.01"
+                                                    max={paymentDue}
+                                                    step="0.01"
+                                                    value={paymentAmount}
+                                                    onChange={(event) => setPaymentAmount(event.target.value)}
+                                                    required
+                                                />
+                                            </label>
+                                        )}
+                                        {paymentMethod === 'upi' && (
+                                            <>
+                                                <label>
+                                                    UPI transaction reference (UTR)
+                                                    <input
+                                                        type="text"
+                                                        value={paymentUtr}
+                                                        onChange={(event) => setPaymentUtr(event.target.value)}
+                                                        minLength="6"
+                                                        maxLength="80"
+                                                        pattern="[A-Za-z0-9/-]{6,80}"
+                                                        autoComplete="off"
+                                                        required
+                                                    />
+                                                </label>
+                                                <p>Only submit after the UPI app confirms the transfer. Payment is not automatically verified.</p>
+                                            </>
+                                        )}
+                                        <button type="submit" disabled={isSubmittingPayment || (paymentMethod === 'upi' ? !paymentIntent : !canSubmitCashPayment)}>
+                                            {isSubmittingPayment ? 'Submitting…' : paymentMethod === 'cash' ? 'Record cash payment' : 'Submit payment for verification'}
                                         </button>
                                         <button type="button" onClick={() => setSelectedCourse(null)} disabled={isSubmittingPayment}>Cancel</button>
                                     </form>

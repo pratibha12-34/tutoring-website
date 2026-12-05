@@ -258,6 +258,38 @@
   gap: 6px;
 }
 
+.admin-payment-progress {
+  display: grid;
+  min-width: 190px;
+  gap: 3px;
+  font-size: 0.72rem;
+}
+
+.admin-confirmed-cash-history {
+  margin-top: 20px;
+}
+
+.admin-confirmed-cash-history h3 {
+  margin: 0 0 8px;
+  color: #29293d;
+  font-size: 1rem;
+}
+
+.admin-payment-progress strong {
+  color: #29293d;
+}
+
+.admin-cash-payment-amount {
+  width: 120px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #d8d5e2;
+  border-radius: 7px;
+  background: #fff;
+  color: #29293d;
+  font: inherit;
+}
+
 .admin-payment-review-actions button {
   min-height: 32px;
   padding: 0 9px;
@@ -417,6 +449,20 @@
 
 [data-theme="dark"] .admin-payment-review-actions button {
   filter: brightness(1.15);
+}
+
+[data-theme="dark"] .admin-payment-progress strong {
+  color: #eeedf5;
+}
+
+[data-theme="dark"] .admin-confirmed-cash-history h3 {
+  color: #eeedf5;
+}
+
+[data-theme="dark"] .admin-cash-payment-amount {
+  border-color: #49465b;
+  background: #272532;
+  color: #eeedf5;
 }
 
 [data-theme="dark"] .admin-fee-edit-form label {

@@ -212,10 +212,174 @@
 .teacher-management-message.error { color: #b33d39; }
 .teacher-management-message.success { color: #278359; }
 
+.teacher-applications {
+    margin-bottom: 24px;
+    padding: 22px;
+    border: 1px solid #e8e5f1;
+    border-radius: 15px;
+    background: #fff;
+}
+
+.teacher-applications-heading,
+.teacher-application-card > header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.teacher-applications-heading {
+    margin-bottom: 16px;
+}
+
+.teacher-applications-heading p {
+    margin: 0 0 5px;
+    color: #7153de;
+    font-size: 0.7rem;
+    font-weight: 850;
+    letter-spacing: 0.1em;
+}
+
+.teacher-applications-heading h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.teacher-applications-heading > span,
+.teacher-application-card > header > span {
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: #f0edff;
+    color: #684ce0;
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.teacher-applications-grid {
+    display: grid;
+    gap: 13px;
+}
+
+.teacher-application-card {
+    padding: 18px;
+    border: 1px solid #e8e5f1;
+    border-radius: 13px;
+    background: #fff;
+}
+
+.teacher-application-card h3 {
+    margin: 0;
+}
+
+.teacher-application-card header p {
+    margin: 5px 0 0;
+    color: #737386;
+}
+
+.teacher-application-card dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin: 18px 0 10px;
+}
+
+.teacher-application-card dl div {
+    min-width: 0;
+}
+
+.teacher-application-card dt {
+    color: #737386;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.teacher-application-card dd {
+    overflow-wrap: anywhere;
+    margin: 3px 0 0;
+    font-size: 0.9rem;
+}
+
+.teacher-application-card dd a {
+    color: #684ce0;
+}
+
+.teacher-application-message {
+    padding: 12px;
+    border-radius: 9px;
+    background: #f8f7fc;
+    white-space: pre-wrap;
+}
+
+.teacher-application-resume {
+    display: inline-block;
+    margin: 6px 0 15px;
+    color: #684ce0;
+    font-weight: 750;
+}
+
+.teacher-application-review {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 13px;
+    padding-top: 15px;
+    border-top: 1px solid #efeff4;
+}
+
+.teacher-application-review label {
+    display: grid;
+    flex: 1;
+    max-width: 340px;
+    gap: 6px;
+    color: #555468;
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+.teacher-application-review input {
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid #e3e1ec;
+    border-radius: 9px;
+    background: #fff;
+    color: #29293d;
+    font: inherit;
+}
+
+.teacher-application-review > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.teacher-application-review button {
+    min-height: 40px;
+    padding: 8px 13px;
+    border: 0;
+    border-radius: 9px;
+    background: #278359;
+    color: #fff;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.teacher-application-review button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.teacher-application-review .teacher-application-reject {
+    background: #fff0ed;
+    color: #ab4f44;
+}
+
 [data-theme="dark"] .teacher-management-page,
 [data-theme="dark"] .teacher-management-form h2,
 [data-theme="dark"] .teacher-management-card h2,
-[data-theme="dark"] .teacher-management-salary > h2 {
+[data-theme="dark"] .teacher-management-salary > h2,
+[data-theme="dark"] .teacher-applications-heading h2,
+[data-theme="dark"] .teacher-application-card h3 {
     color: #eeedf5;
 }
 
@@ -230,7 +394,9 @@
 
 [data-theme="dark"] .teacher-management-form,
 [data-theme="dark"] .teacher-management-card,
-[data-theme="dark"] .teacher-management-salary {
+[data-theme="dark"] .teacher-management-salary,
+[data-theme="dark"] .teacher-applications,
+[data-theme="dark"] .teacher-application-card {
     border-color: #393646;
     background: #24222f;
 }
@@ -243,6 +409,26 @@
     border-color: #49465b;
     background: #272532;
     color: #eeedf5;
+}
+
+[data-theme="dark"] .teacher-application-review label {
+    color: #d0cddd;
+}
+
+[data-theme="dark"] .teacher-application-review input {
+    border-color: #49465b;
+    background: #272532;
+    color: #eeedf5;
+}
+
+[data-theme="dark"] .teacher-application-message {
+    background: #302d3d;
+    color: #d0cddd;
+}
+
+[data-theme="dark"] .teacher-application-card header p,
+[data-theme="dark"] .teacher-application-card dt {
+    color: #b7b4c5;
 }
 
 [data-theme="dark"] .teacher-management-salary table {
@@ -263,5 +449,14 @@
     .teacher-management-card {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .teacher-application-review {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .teacher-application-review label {
+        max-width: none;
     }
 }

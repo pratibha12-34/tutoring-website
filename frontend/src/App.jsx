@@ -3,6 +3,7 @@ import WelcomeAudio from './components/WelcomeAudio.jsx';
 import { ThemeProvider } from './components/ThemeContext.jsx';
 import { AuthProvider } from './components/AuthContext.jsx';
 import { Navigate, Routes, Route } from 'react-router-dom';
+import PageNavigationControls from './components/PageNavigationControls.jsx';
 import { useAuth } from './components/auth-context.js';
 import Seo from './components/Seo.jsx';
 
@@ -70,7 +71,7 @@ function App() {
             <Route path="/enquiry/chat/:token" element={<NoIndexPage title="Private Enquiry | Garvit"><EnquiryChat /></NoIndexPage>} />
             <Route path="/enroll" element={<Navigate to="/allcourses" replace />} />
             <Route path="/notes" element={<NoIndexPage title="Study Notes | Garvit"><RoleRoute roles={['admin', 'student', 'teacher']}><Notes /></RoleRoute></NoIndexPage>} />
-            <Route path="/play-arena" element={<><Seo title="Study Games and Quizzes | Garvit" description="Practice mathematics and science with short educational quizzes in the Garvit Play Arena." canonicalPath="/play-arena" /><PlayArena /></>} />
+            <Route path="/play-arena" element={<><Seo title="Study Games and Quizzes | Garvit" description="Play free public quizzes, learn from answer explanations, and compare category-based scores in the Garvit Play Arena." canonicalPath="/play-arena" /><PlayArena /></>} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/allcourses" element={<Course />} />
@@ -80,6 +81,7 @@ function App() {
             <Route path="*" element={<NoIndexPage title="Page Not Found | Garvit"><main><h1>Page not found</h1><a href="/">Return to Garvit</a></main></NoIndexPage>} />
           </Routes>
         </Suspense>
+        <PageNavigationControls />
         <WelcomeAudio />
        </div>
       </AuthProvider>

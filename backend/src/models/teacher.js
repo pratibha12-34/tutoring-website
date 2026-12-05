@@ -32,6 +32,16 @@ const teacherSalaryPaymentSchema = new mongoose.Schema({
 }, { _id: true });
 
 const teacherSchema = new mongoose.Schema({
+    accountId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Register',
+        select: false
+    },
+    applicationId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'TeacherApplication',
+        select: false
+    },
     name: {
         type: String,
         required: true,
@@ -69,5 +79,7 @@ const teacherSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 teacherSchema.index({ 'salaryPayments.utr': 1 }, { unique: true, sparse: true });
+teacherSchema.index({ accountId: 1 }, { unique: true, sparse: true });
+teacherSchema.index({ applicationId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('Teacher', teacherSchema);

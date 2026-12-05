@@ -237,6 +237,40 @@
     line-height: 1.5;
 }
 
+.course-payment-methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #e3e1ec;
+    border-radius: 8px;
+}
+
+.course-payment-methods legend {
+    padding: 0 4px;
+    color: #555468;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.course-payment-methods label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #555468;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.course-payment-methods input {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    accent-color: #684ce0;
+}
+
 .course-payment-qr {
     padding: 8px;
     border: 1px solid #e8e5f1;
@@ -293,6 +327,14 @@
     font: inherit;
 }
 
+.course-payment-form .course-installment-amount {
+    min-width: min(100%, 220px);
+}
+
+.course-installment-amount input {
+    width: 100%;
+}
+
 .course-payment-form p {
     flex-basis: 100%;
 }
@@ -340,6 +382,15 @@
 
 [data-theme="dark"] .course-payment-panel h3 {
     color: #eeedf5;
+}
+
+[data-theme="dark"] .course-payment-methods {
+    border-color: #49465b;
+}
+
+[data-theme="dark"] .course-payment-methods legend,
+[data-theme="dark"] .course-payment-methods label {
+    color: #d0cddd;
 }
 
 [data-theme="dark"] .course-payment-panel p,
