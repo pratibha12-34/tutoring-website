@@ -8,7 +8,7 @@ import './StudentProfile.css';
 const PROFILE_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 const PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-const StudentProfile = () => {
+const StudentProfile = ({ onPhotoUpdated }) => {
     const { user } = useAuth();
     const [photo, setPhoto] = useState(null);
     const photoUrlRef = useRef('');
@@ -67,6 +67,7 @@ const StudentProfile = () => {
             if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
             photoUrlRef.current = url;
             setPhoto({ ...result.photo, url });
+            onPhotoUpdated?.(blob);
             setNotice(result.message || 'Profile photo updated.');
         } catch (requestError) {
             setError(requestError instanceof Error ? requestError.message : 'Could not upload your profile photo.');
@@ -84,6 +85,7 @@ const StudentProfile = () => {
             if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
             photoUrlRef.current = '';
             setPhoto(null);
+            onPhotoUpdated?.(null);
             setNotice(result.message);
         } catch (requestError) {
             setError(requestError instanceof Error ? requestError.message : 'Could not remove your profile photo.');

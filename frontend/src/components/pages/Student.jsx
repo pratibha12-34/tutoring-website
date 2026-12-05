@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountBalanceWallet, AccountCircle, KeyboardArrowDown, School, WavingHand } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import ThemeToggle from '../ThemeToggle.jsx';
-import { apiRequest } from '../api.js';
+import { apiRequest, apiRequestBlob } from '../api.js';
+import { useAuth } from '../auth-context.js';
 import Notes from '../layouts/Notes.jsx';
 import Notifications from './Notifications.jsx';
 import StudentProfile from './StudentProfile.jsx';
@@ -11,7 +12,10 @@ import './Dashboard.css';
 import './Student.css';
 
 const Student = () => {
+    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
+    const profilePhotoUrlRef = useRef('');
     const [enrollments, setEnrollments] = useState({
         courses: [],
         batches: [],
@@ -36,6 +40,13 @@ const Student = () => {
     const [isSubmittingCashPayment, setIsSubmittingCashPayment] = useState(false);
     const [paymentQr, setPaymentQr] = useState(null);
     const [isRefreshingTuitionAccess, setIsRefreshingTuitionAccess] = useState(false);
+
+    const updateProfilePhoto = useCallback((blob) => {
+        if (profilePhotoUrlRef.current) URL.revokeObjectURL(profilePhotoUrlRef.current);
+        const url = blob ? URL.createObjectURL(blob) : '';
+        profilePhotoUrlRef.current = url;
+        setProfilePhotoUrl(url);
+    }, []);
 
     const remaining = studentFee?.remaining ?? 0;
     const pendingAmount = studentFee?.payments
@@ -62,6 +73,32 @@ const Student = () => {
             .then(setEnrollments)
             .catch((requestError) => setError(requestError.message))
             .finally(() => setLoading(false));
+    }, []);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadProfilePhoto() {
+            const result = await apiRequest('/students/profile/photo');
+            if (!result.photo) return;
+
+            const blob = await apiRequestBlob('/students/profile/photo/file');
+            if (!isMounted) return;
+            const url = URL.createObjectURL(blob);
+            if (profilePhotoUrlRef.current) URL.revokeObjectURL(profilePhotoUrlRef.current);
+            profilePhotoUrlRef.current = url;
+            setProfilePhotoUrl(url);
+        }
+
+        loadProfilePhoto().catch((requestError) => {
+            if (isMounted) setError(requestError.message);
+        });
+
+        return () => {
+            isMounted = false;
+            if (profilePhotoUrlRef.current) URL.revokeObjectURL(profilePhotoUrlRef.current);
+            profilePhotoUrlRef.current = '';
+        };
     }, []);
 
     useEffect(() => {
@@ -200,7 +237,7 @@ const Student = () => {
                 <header>
                     <div className="dashboard-welcome">
                         <span className="dashboard-kicker"><School /> STUDENT WORKSPACE</span>
-                        <h1>Welcome back, learner <WavingHand className="welcome-wave" /></h1>
+                        <h1>Welcome back, {user?.username || 'learner'} <WavingHand className="welcome-wave" /></h1>
                         <p>Your courses, batches and notes are all in one place.</p>
                     </div>
                     <button
@@ -211,7 +248,9 @@ const Student = () => {
                         title="Profile"
                         onClick={() => setActiveTab('profile')}
                     >
-                        <AccountCircle />
+                        {profilePhotoUrl
+                            ? <img src={profilePhotoUrl} alt="" />
+                            : <AccountCircle />}
                     </button>
                 </header>
                 <nav className="dashboard-tabs" aria-label="Student dashboard sections">
@@ -220,7 +259,7 @@ const Student = () => {
                 </nav>
                 {error && <p className="student-data-error" role="alert">{error}</p>}
                 {activeTab === 'notifications' ? <Notifications role="student" /> : activeTab === 'profile' ? (
-                    <main><StudentProfile /></main>
+                    <main><StudentProfile onPhotoUpdated={updateProfilePhoto} /></main>
                 ) : <main>
                     <section className="student-courses">
                         <div className="student-section-heading">

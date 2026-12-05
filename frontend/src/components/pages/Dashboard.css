@@ -81,14 +81,26 @@
 }
 
 .student-profile-trigger {
+  overflow: hidden;
   padding: 0;
+  transform: none;
   font: inherit;
   cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
+.student-page > header .student-profile-trigger {
+  border-radius: 50%;
+}
+
+.student-profile-trigger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .student-profile-trigger:hover {
-  transform: rotate(0) scale(1.03);
+  transform: scale(1.03);
   box-shadow: 0 0 38px rgb(255 255 255 / 20%), inset 0 0 24px rgb(255 255 255 / 8%);
 }
 
