@@ -77,15 +77,20 @@ const TeacherManagement = () => {
     }
 
     async function removeTeacher(teacher) {
-        if (!window.confirm(`Remove ${teacher.name} from the teacher list?`)) return;
+        if (!window.confirm(`Permanently remove ${teacher.name}'s teacher profile and any linked login? This revokes dashboard access and deletes their salary history, attendance, application, and resume. This cannot be undone.`)) return;
         setError('');
         setNotice('');
         try {
             await apiRequest(`/teachers/${teacher._id}`, { method: 'DELETE' });
             await loadTeachers();
-            setNotice(`${teacher.name} was removed.`);
+            setNotice(`${teacher.name}'s teacher account and profile were removed. Dashboard access has been revoked.`);
         } catch (requestError) {
             setError(requestError.message);
+            try {
+                await loadTeachers();
+            } catch (loadError) {
+                setError(`${requestError.message} ${loadError.message}`);
+            }
         }
     }
 
@@ -233,7 +238,7 @@ const TeacherManagement = () => {
                         <div><h2>{teacher.name}</h2><p>{teacher.subject} · {teacher.language} · {teacher.salary == null ? 'Salary not set' : `₹${Number(teacher.salary).toLocaleString('en-IN')}`}</p></div>
                         <div className="teacher-management-card-actions">
                             <button type="button" onClick={() => startEdit(teacher)}><Edit /> Edit</button>
-                            <button type="button" onClick={() => removeTeacher(teacher)}><Delete /> Delete</button>
+                            <button type="button" onClick={() => removeTeacher(teacher)}><Delete /> Remove</button>
                         </div>
                     </article>
                 ))}

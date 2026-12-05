@@ -1,5 +1,9 @@
 const mongoose = require('mongoose');
+const Register = require('../models/register');
 const Teacher = require('../models/teacher');
+const TeacherApplication = require('../models/teacherApplication');
+const TeacherAttendance = require('../models/teacherAttendance');
+const { deleteTeacherResume } = require('../services/teacherResumeStorage');
 
 function validateTeacher(body) {
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
@@ -15,6 +19,25 @@ function validateTeacher(body) {
         return { error: 'Enter a valid teacher UPI ID, such as name@bank.' };
     }
     return { value: { name, subject, language, salary, upiVpa } };
+}
+
+async function revokeAndDeleteTeacherAccount(accountId) {
+    const account = await Register.findById(accountId).select('role').lean();
+    if (!account) return;
+    if (account.role !== 'teacher') {
+        const error = new Error('The linked account is not a teacher account.');
+        error.statusCode = 409;
+        throw error;
+    }
+
+    await Register.updateOne(
+        { _id: accountId, role: 'teacher' },
+        { $set: { teacherApplicationStatus: 'rejected' } }
+    );
+    const deletion = await Register.deleteOne({ _id: accountId, role: 'teacher' });
+    if (!deletion.deletedCount && await Register.exists({ _id: accountId })) {
+        throw new Error('The teacher login account could not be deleted.');
+    }
 }
 
 async function getMyTeacherSalary(req, res) {
@@ -86,15 +109,85 @@ async function updateTeacher(req, res) {
     }
 }
 
-async function deleteTeacher(req, res) {
+async function removeTeacher(req, res) {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid teacher ID.' });
+
+    let teacher;
+    let accountIds = new Set();
     try {
-        const teacher = await Teacher.findByIdAndDelete(req.params.id);
-        if (!teacher) return res.status(404).json({ error: 'Teacher not found.' });
-        return res.json({ message: 'Teacher removed.' });
+        teacher = await Teacher.findById(req.params.id)
+            .select('+accountId +applicationId')
+            .lean();
+        if (!teacher) {
+            return res.status(404).json({ error: 'Teacher not found.' });
+        }
+        const applicationMatches = [{ teacherId: teacher._id }];
+        if (teacher.applicationId) applicationMatches.push({ _id: teacher.applicationId });
+        if (teacher.accountId) applicationMatches.push({ accountId: teacher.accountId });
+        const applicationFilter = { $or: applicationMatches };
+        await TeacherApplication.updateMany(
+            { ...applicationFilter, status: 'accepted' },
+            { $set: { status: 'rejected' } }
+        );
+        const applications = await TeacherApplication.find(applicationFilter)
+            .select('+accountId +resume.fileId')
+            .lean();
+
+        accountIds = new Set([
+            ...(teacher.accountId ? [String(teacher.accountId)] : []),
+            ...applications.map((application) => application.accountId && String(application.accountId)).filter(Boolean)
+        ]);
+        for (const id of accountIds) {
+            await revokeAndDeleteTeacherAccount(id);
+        }
+
+        const profile = await Teacher.findByIdAndDelete(req.params.id)
+            .select('+accountId +applicationId')
+            .lean();
+        if (!profile) return res.status(404).json({ error: 'Teacher not found.' });
+
+        if (profile.accountId && !accountIds.has(String(profile.accountId))) {
+            const id = String(profile.accountId);
+            await revokeAndDeleteTeacherAccount(id);
+            accountIds.add(id);
+        }
+
+        for (const id of accountIds) {
+            await TeacherAttendance.deleteMany({ teacherId: id });
+        }
+
+        const applicationMatchesForDeletion = [{ teacherId: profile._id }];
+        if (profile.applicationId) applicationMatchesForDeletion.push({ _id: profile.applicationId });
+        if (accountIds.size > 0) applicationMatchesForDeletion.push({ accountId: { $in: [...accountIds] } });
+        await TeacherApplication.deleteMany({ $or: applicationMatchesForDeletion });
+
+        const resumeCleanupFailures = [];
+        for (const application of applications) {
+            if (!application.resume?.fileId) continue;
+            try {
+                await deleteTeacherResume(application.resume.fileId);
+            } catch (error) {
+                console.error('Could not delete a removed teacher application resume:', error);
+                resumeCleanupFailures.push(application.resume.fileId);
+            }
+        }
+        if (resumeCleanupFailures.length > 0) {
+            return res.status(500).json({
+                error: 'The teacher account and application were removed, but one or more private resume files could not be deleted. Contact the administrator.'
+            });
+        }
+
+        return res.json({ message: 'Teacher profile and login account removed. Teacher dashboard access has been revoked.' });
     } catch (error) {
-        console.error('Could not remove teacher profile:', error);
-        return res.status(500).json({ error: 'Could not remove the teacher.' });
+        console.error('Could not remove teacher account and profile:', error);
+        if (error.statusCode === 409) {
+            return res.status(409).json({ error: 'The linked account is not a teacher account. Contact the administrator before removing this profile.' });
+        }
+        return res.status(500).json({
+            error: accountIds.size > 0
+                ? 'Could not complete teacher removal. The account or profile may be partially removed; contact the administrator.'
+                : 'Could not remove the teacher profile and application.'
+        });
     }
 }
 
@@ -187,6 +280,6 @@ module.exports = {
     getAdminTeachers,
     createTeacher,
     updateTeacher,
-    deleteTeacher,
+    removeTeacher,
     recordTeacherSalaryPayout
 };

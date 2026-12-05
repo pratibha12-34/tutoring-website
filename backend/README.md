@@ -86,6 +86,8 @@ Teacher registrations collect the applicant's name, phone, subject, teaching lan
 
 Applications appear in **Admin → Teachers → Pending applications**. An administrator can download the resume, then accept with an agreed monthly salary or reject the application. Acceptance creates the active salary profile; account applicants keep their login but teacher tools remain locked until approval. Public applicants accepted this way receive a teacher profile but no login account. They can choose **Claim your teacher account** on the registration page and request a one-time email link using the same address as the approved enquiry. The link expires after 30 minutes; completing registration links the existing profile and application to the new approved teacher account without creating another application. Claim-link requests use a generic response so the endpoint does not reveal whether an email has an approved application. SMTP must be configured for claim emails. Existing teacher accounts without an application status remain approved.
 
+Removing a teacher from **Admin → Teachers** permanently deletes the teacher profile and linked teacher login, revoking dashboard access. Related teacher application and attendance records, salary history, and private resume files are also removed.
+
 ## WhatsApp admin notifications
 
 The backend can send WhatsApp template alerts for new tuition requests, student fee payment submissions (including cash), course or batch payment requests, new enquiries and candidate messages, teacher attendance updates, and study-note additions or edits. Alerts are sent only after the related database write succeeds. A WhatsApp delivery failure is logged and does not undo or fail the original request.

@@ -10,7 +10,7 @@ const {
     getAdminTeachers,
     createTeacher,
     updateTeacher,
-    deleteTeacher,
+    removeTeacher,
     recordTeacherSalaryPayout
 } = require('../controllers/teacherController');
 
@@ -24,6 +24,6 @@ router.get('/admin', authenticate, requireRole('admin'), getAdminTeachers);
 router.post('/', authenticate, requireRole('admin'), createTeacher);
 router.post('/:id/payouts', authenticate, requireRole('admin'), recordTeacherSalaryPayout);
 router.put('/:id', authenticate, requireRole('admin'), updateTeacher);
-router.delete('/:id', authenticate, requireRole('admin'), deleteTeacher);
+router.delete('/:id', authenticate, requireRole('admin'), removeTeacher);
 
 module.exports = router;
