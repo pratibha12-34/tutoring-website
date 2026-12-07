@@ -4,6 +4,7 @@ import { ThemeProvider } from './components/ThemeContext.jsx';
 import { AuthProvider } from './components/AuthContext.jsx';
 import { Navigate, Routes, Route } from 'react-router-dom';
 import PageNavigationControls from './components/PageNavigationControls.jsx';
+import WhatsAppButton from './components/WhatsAppButton.jsx';
 import { useAuth } from './components/auth-context.js';
 import Seo from './components/Seo.jsx';
 
@@ -82,6 +83,7 @@ function App() {
           </Routes>
         </Suspense>
         <PageNavigationControls />
+        <WhatsAppButton />
         <WelcomeAudio />
        </div>
       </AuthProvider>

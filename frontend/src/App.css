@@ -157,6 +157,47 @@
   font-size: 1.2rem;
 }
 
+.whatsapp-float {
+  position: fixed;
+  z-index: 30;
+  right: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 15px 7px 8px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 999px;
+  background: #25d366;
+  box-shadow: 0 10px 28px rgb(37 211 102 / 28%);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.whatsapp-float:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px rgb(37 211 102 / 36%);
+  color: #fff;
+}
+
+.whatsapp-float:focus-visible {
+  outline: 3px solid rgb(37 211 102 / 35%);
+  outline-offset: 3px;
+}
+
+.whatsapp-float svg {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff;
+  fill: #25d366;
+  padding: 6px;
+}
+
 .site-nav-links a,
 .site-footer a {
   text-decoration: none;
@@ -1201,6 +1242,17 @@
 }
 
 @media (max-width: 420px) {
+  .whatsapp-float {
+    width: 52px;
+    min-height: 52px;
+    justify-content: center;
+    padding: 7px;
+  }
+
+  .whatsapp-float span {
+    display: none;
+  }
+
   .hero-art {
     min-height: 350px;
   }
