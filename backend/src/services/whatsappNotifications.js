@@ -32,7 +32,7 @@ function getWhatsAppConfiguration() {
     };
 }
 
-async function sendAdminWhatsAppAlert(message) {
+async function sendAdminWhatsAppAlert(message, options = {}) {
     const configuration = getWhatsAppConfiguration();
     if (configuration.error) {
         if (!configurationWarningLogged) {
@@ -43,7 +43,21 @@ async function sendAdminWhatsAppAlert(message) {
     }
 
     const { accessToken, phoneNumberId, adminPhone, templateName, templateLanguage, apiVersion } = configuration.value;
-    const alertText = String(message).replace(/\s+/g, ' ').trim().slice(0, 900);
+    const parts = [String(message).replace(/\s+/g, ' ').trim()];
+    const frontendUrl = process.env.FRONTEND_URL?.trim();
+    if (frontendUrl && /^https?:\/\//.test(frontendUrl)) {
+        try {
+            const adminUrl = new URL('/admin?tab=notifications', frontendUrl);
+            if (options.highlight) adminUrl.searchParams.set('highlight', options.highlight);
+            parts.push(`Open mobile admin: ${adminUrl.toString()}`);
+        } catch {
+            // Keep the alert usable even if FRONTEND_URL is malformed.
+        }
+    }
+    if (options.actionType && options.actionId) {
+        parts.push(`Reply APPROVE ${options.actionType.toUpperCase()} ${options.actionId} or REJECT ${options.actionType.toUpperCase()} ${options.actionId}.`);
+    }
+    const alertText = parts.join(' ').slice(0, 900);
     if (!alertText) return false;
 
     try {

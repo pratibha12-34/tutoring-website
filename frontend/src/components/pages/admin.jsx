@@ -15,6 +15,9 @@ import './admin.css';
 const Admin = () => {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [searchParams, setSearchParams] = useSearchParams();
+    useEffect(() => {
+        if (searchParams.get('tab') === 'notifications') setActiveTab('notifications');
+    }, [searchParams]);
     const requestedPlayArenaAction = searchParams.get('playArenaAction');
     const playArenaAction = ['add', 'edit', 'delete'].includes(requestedPlayArenaAction)
         ? requestedPlayArenaAction

@@ -328,8 +328,10 @@ async function submitStudentPayment(req, res) {
             return res.status(400).json({ error: 'The payment amount exceeds the balance available for new payment references.' });
         }
 
+        const submittedPayment = (fee.payments || []).filter((entry) => entry.status === 'pending' && entry.amount === amount).slice(-1)[0];
         void sendAdminWhatsAppAlert(
-            `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} submitted by ${tuitionRequest?.username || req.auth.username} for ₹${amount.toLocaleString('en-IN')}; awaiting review.`
+            `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} submitted by ${tuitionRequest?.username || req.auth.username} for ₹${amount.toLocaleString('en-IN')}; awaiting review.`,
+            { actionType: 'STUDENT', actionId: submittedPayment?._id?.toString(), highlight: 'student-payments' }
         );
         return res.status(201).json({
             fee: {

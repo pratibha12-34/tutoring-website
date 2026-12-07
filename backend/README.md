@@ -102,5 +102,11 @@ Configure these backend-only environment variables:
 | `WHATSAPP_TEMPLATE_NAME` | Approved template name; defaults to `garvit_admin_alert` |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | Approved template language code; defaults to `en_US` |
 | `WHATSAPP_GRAPH_API_VERSION` | Optional Graph API version; defaults to `v23.0` |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Random token used when configuring the Meta WhatsApp webhook |
+| `WHATSAPP_ADMIN_USER_ID` | MongoDB ObjectId of the administrator account used to record WhatsApp reviews |
+| `WHATSAPP_APP_SECRET` | Meta app secret used to verify webhook request signatures |
+| `FRONTEND_URL` | Public website origin, such as `https://your-site.example`; used to place admin links in alerts |
+
+Configure the Meta WhatsApp webhook callback URL as `https://your-site.example/api/whatsapp/webhook`. Use `WHATSAPP_WEBHOOK_VERIFY_TOKEN` as the verification token. Direct replies use `APPROVE <TYPE> <ID>` or `REJECT <TYPE> <ID>`; supported types are `COURSE`, `STUDENT`, `TUITION`, and `TEACHER`.
 
 Create and approve a Utility template named `garvit_admin_alert` in `en_US` with the body `Garvit admin alert: {{1}}`. The sender supplies the alert details as the single positional body parameter. If using a different approved template, it must also have exactly one positional text parameter, and its name and language must match the configured variables. Keep the access token in the backend environment only; never commit it or expose it to frontend code.

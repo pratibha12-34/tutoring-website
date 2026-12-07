@@ -277,11 +277,15 @@ async function register(req, res) {
         });
         if (role === 'teacher') {
             try {
-                await TeacherApplication.create({
+                const teacherApplicationRecord = await TeacherApplication.create({
                     ...teacherApplication,
                     accountId: account._id,
                     source: 'account_registration'
                 });
+                void sendAdminWhatsAppAlert(
+                    `New teacher application from ${teacherApplication.name} (${username}) for ${teacherApplication.subject}; expected salary ₹${teacherApplication.expectedSalary.toLocaleString('en-IN')}.`,
+                    { actionType: 'TEACHER', actionId: teacherApplicationRecord._id.toString(), highlight: 'teacher-applications' }
+                );
             } catch (error) {
                 try {
                     await Register.deleteOne({ _id: account._id });
@@ -290,13 +294,11 @@ async function register(req, res) {
                 }
                 throw error;
             }
-            void sendAdminWhatsAppAlert(
-                `New teacher application from ${teacherApplication.name} (${username}) for ${teacherApplication.subject}; expected salary ₹${teacherApplication.expectedSalary.toLocaleString('en-IN')}.`
-            );
         }
         if (tuitionCourseIds) {
             void sendAdminWhatsAppAlert(
-                `New tuition request from ${username} for ${tuitionCourseNames.join(', ') || 'selected courses'}.`
+                `New tuition request from ${username} for ${tuitionCourseNames.join(', ') || 'selected courses'}.`,
+                { actionType: 'TUITION', actionId: account._id.toString(), highlight: 'tuition-requests' }
             );
         }
         return res.status(201).json({

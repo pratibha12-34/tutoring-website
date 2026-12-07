@@ -107,7 +107,8 @@ async function submitPublicTeacherApplication(req, res) {
             source: 'public_enquiry'
         });
         void sendAdminWhatsAppAlert(
-            `New teacher application from ${application.name} for ${application.subject}; expected salary ₹${application.expectedSalary.toLocaleString('en-IN')}.`
+            `New teacher application from ${application.name} for ${application.subject}; expected salary ₹${application.expectedSalary.toLocaleString('en-IN')}.`,
+            { actionType: 'TEACHER', actionId: application._id.toString(), highlight: 'teacher-applications' }
         );
         return res.status(201).json({ message: 'Your teacher application was submitted for administrator review.' });
     } catch (error) {

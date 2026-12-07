@@ -245,7 +245,8 @@ async function enroll(req, res) {
             const paymentResponse = payment.toObject();
             if (paymentMethod === 'cash') paymentResponse.utr = '';
             void sendAdminWhatsAppAlert(
-                `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} from ${req.auth.username} for ${itemType} "${itemType === 'course' ? resource.course_name : resource.batch_name}" (₹${amount.toLocaleString('en-IN')}); awaiting review.`
+                `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} from ${req.auth.username} for ${itemType} "${itemType === 'course' ? resource.course_name : resource.batch_name}" (₹${amount.toLocaleString('en-IN')}); awaiting review.`,
+                { actionType: 'COURSE', actionId: payment._id.toString(), highlight: 'course-payments' }
             );
             return res.status(201).json({
                 message: paymentMethod === 'cash'
