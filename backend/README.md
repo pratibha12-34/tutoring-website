@@ -88,25 +88,19 @@ Applications appear in **Admin → Teachers → Pending applications**. An admin
 
 Removing a teacher from **Admin → Teachers** permanently deletes the teacher profile and linked teacher login, revoking dashboard access. Related teacher application and attendance records, salary history, and private resume files are also removed.
 
-## WhatsApp admin notifications
+## Admin push notifications
 
-The backend can send WhatsApp template alerts for new tuition requests, student fee payment submissions (including cash), course or batch payment requests, new enquiries and candidate messages, teacher attendance updates, and study-note additions or edits. Alerts are sent only after the related database write succeeds. A WhatsApp delivery failure is logged and does not undo or fail the original request.
+The backend sends browser push alerts for new tuition requests, student fee payment submissions (including cash), course or batch payment requests, enquiries and candidate messages, teacher applications, teacher attendance updates, and study-note additions or edits. Alerts are sent after the related database write succeeds. Delivery failures are logged and do not undo or fail the original request.
 
-Configure these backend-only environment variables:
+Configure these Vercel environment variables:
 
 | Variable | Description |
 | --- | --- |
-| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API access token |
-| `WHATSAPP_PHONE_NUMBER_ID` | Meta phone number ID used to send messages |
-| `WHATSAPP_ADMIN_PHONE` | Admin recipient in international format, such as `+919399051443` |
-| `WHATSAPP_TEMPLATE_NAME` | Approved template name; defaults to `garvit_admin_alert` |
-| `WHATSAPP_TEMPLATE_LANGUAGE` | Approved template language code; defaults to `en_US` |
-| `WHATSAPP_GRAPH_API_VERSION` | Optional Graph API version; defaults to `v23.0` |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Random token used when configuring the Meta WhatsApp webhook |
-| `WHATSAPP_ADMIN_USER_ID` | MongoDB ObjectId of the administrator account used to record WhatsApp reviews |
-| `WHATSAPP_APP_SECRET` | Meta app secret used to verify webhook request signatures |
-| `FRONTEND_URL` | Public website origin, such as `https://your-site.example`; used to place admin links in alerts |
+| `WEB_PUSH_PUBLIC_KEY` | VAPID public key |
+| `WEB_PUSH_PRIVATE_KEY` | Matching VAPID private key; keep it backend-only |
+| `WEB_PUSH_SUBJECT` | Contact URI for the site owner, such as `mailto:admin@example.com` |
+| `VITE_WEB_PUSH_PUBLIC_KEY` | Same VAPID public key, exposed to the frontend build |
 
-Configure the Meta WhatsApp webhook callback URL as `https://your-site.example/api/whatsapp/webhook`. Use `WHATSAPP_WEBHOOK_VERIFY_TOKEN` as the verification token. Direct replies use `APPROVE <TYPE> <ID>` or `REJECT <TYPE> <ID>`; supported types are `COURSE`, `STUDENT`, `TUITION`, and `TEACHER`.
+Generate a matching key pair locally from the `backend` directory with `npx web-push generate-vapid-keys --json`. Keep the private key out of source control and chat. Add all four values to the Vercel Production environment and redeploy; the public key values must match.
 
-Create and approve a Utility template named `garvit_admin_alert` in `en_US` with the body `Garvit admin alert: {{1}}`. The sender supplies the alert details as the single positional body parameter. If using a different approved template, it must also have exactly one positional text parameter, and its name and language must match the configured variables. Keep the access token in the backend environment only; never commit it or expose it to frontend code.
+In the signed-in Admin → Notifications page, enable alerts separately on each browser or device. The browser must permit notifications. On iPhone and iPad, first add the site to the Home Screen and open it from there. Push subscriptions are saved per admin account and device; disabling alerts removes that device's subscription.

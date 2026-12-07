@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Register = require('../models/register');
 const Teacher = require('../models/teacher');
 const TeacherApplication = require('../models/teacherApplication');
-const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
+const { sendAdminPushNotification } = require('../services/pushNotifications');
 const {
     deleteTeacherResume,
     verifyTeacherResume
@@ -106,10 +106,12 @@ async function submitPublicTeacherApplication(req, res) {
             resume,
             source: 'public_enquiry'
         });
-        void sendAdminWhatsAppAlert(
-            `New teacher application from ${application.name} for ${application.subject}; expected salary ₹${application.expectedSalary.toLocaleString('en-IN')}.`,
-            { actionType: 'TEACHER', actionId: application._id.toString(), highlight: 'teacher-applications' }
-        );
+        void sendAdminPushNotification({
+            title: 'New teacher application',
+            body: `${application.name} applied to teach ${application.subject}.`,
+            url: '/admin',
+            tag: `teacher-application-${application._id}`
+        });
         return res.status(201).json({ message: 'Your teacher application was submitted for administrator review.' });
     } catch (error) {
         console.error('Could not save a public teacher application:', error);

@@ -4,7 +4,7 @@ const Course = require('../models/courses');
 const Enrollment = require('../models/enrollment');
 const StudentFee = require('../models/studentFee');
 const { ensureTuitionCourseEnrollments } = require('../services/tuitionEnrollment');
-const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
+const { sendAdminPushNotification } = require('../services/pushNotifications');
 
 function createTuitionFeeError(message) {
     const error = new Error(message);
@@ -329,10 +329,12 @@ async function submitStudentPayment(req, res) {
         }
 
         const submittedPayment = (fee.payments || []).filter((entry) => entry.status === 'pending' && entry.amount === amount).slice(-1)[0];
-        void sendAdminWhatsAppAlert(
-            `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} submitted by ${tuitionRequest?.username || req.auth.username} for ₹${amount.toLocaleString('en-IN')}; awaiting review.`,
-            { actionType: 'STUDENT', actionId: submittedPayment?._id?.toString(), highlight: 'student-payments' }
-        );
+        void sendAdminPushNotification({
+            title: 'Student fee payment awaiting review',
+            body: `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} from ${tuitionRequest?.username || req.auth.username} for ₹${amount.toLocaleString('en-IN')}.`,
+            url: '/admin?tab=notifications',
+            tag: `student-payment-${submittedPayment?._id?.toString() || req.auth.userId}`
+        });
         return res.status(201).json({
             fee: {
                 totalFee: fee.totalFee,

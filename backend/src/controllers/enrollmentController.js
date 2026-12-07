@@ -5,7 +5,7 @@ const Enrollment = require('../models/enrollment');
 const CoursePayment = require('../models/coursePayment');
 const Register = require('../models/register');
 const { ensureTuitionCourseEnrollments } = require('../services/tuitionEnrollment');
-const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
+const { sendAdminPushNotification } = require('../services/pushNotifications');
 
 async function getMyEnrollments(req, res) {
     try {
@@ -244,10 +244,12 @@ async function enroll(req, res) {
             });
             const paymentResponse = payment.toObject();
             if (paymentMethod === 'cash') paymentResponse.utr = '';
-            void sendAdminWhatsAppAlert(
-                `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} from ${req.auth.username} for ${itemType} "${itemType === 'course' ? resource.course_name : resource.batch_name}" (₹${amount.toLocaleString('en-IN')}); awaiting review.`,
-                { actionType: 'COURSE', actionId: payment._id.toString(), highlight: 'course-payments' }
-            );
+            void sendAdminPushNotification({
+                title: `${itemType === 'course' ? 'Course' : 'Batch'} payment awaiting review`,
+                body: `${paymentMethod === 'cash' ? 'Cash payment' : 'UPI payment'} from ${req.auth.username} for "${itemType === 'course' ? resource.course_name : resource.batch_name}" (₹${amount.toLocaleString('en-IN')}).`,
+                url: '/admin?tab=notifications',
+                tag: `course-payment-${payment._id}`
+            });
             return res.status(201).json({
                 message: paymentMethod === 'cash'
                     ? `Cash payment recorded. The owner will enable your ${itemType} enrollment after confirming receipt.`

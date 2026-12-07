@@ -14,16 +14,12 @@ const studentsRouter = require('./routes/students');
 const ratingsRouter = require('./routes/ratings');
 const playArenaRouter = require('./routes/playArena');
 const teacherApplicationsRouter = require('./routes/teacherApplications');
-const { handleWhatsAppWebhook, verifyWhatsAppWebhook } = require('./services/whatsappWebhook');
+const notificationsRouter = require('./routes/notifications');
 
 const app = express();
 
 app.use(cors());
-app.use(express.json({
-    verify: (req, _res, buffer) => {
-        req.rawBody = buffer;
-    }
-}));
+app.use(express.json());
 
 app.use((req, res, next) => {
     if (req.url === '/api' || req.url.startsWith('/api/')) {
@@ -45,9 +41,7 @@ app.use('/attendance', attendanceRouter);
 app.use('/students', studentsRouter);
 app.use('/ratings', ratingsRouter);
 app.use('/play-arena', playArenaRouter);
-
-app.get('/whatsapp/webhook', verifyWhatsAppWebhook);
-app.post('/whatsapp/webhook', handleWhatsAppWebhook);
+app.use('/notifications', notificationsRouter);
 
 app.get('/', (req, res) => {
     res.send('This is the backend API.');

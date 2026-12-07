@@ -1,5 +1,5 @@
 const TeacherAttendance = require('../models/teacherAttendance');
-const { sendAdminWhatsAppAlert } = require('../services/whatsappNotifications');
+const { sendAdminPushNotification } = require('../services/pushNotifications');
 
 async function getAttendanceForAdmin(req, res) {
     try {
@@ -43,7 +43,11 @@ async function markAttendance(req, res) {
             { $set: { status } },
             { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
         );
-        void sendAdminWhatsAppAlert(`Teacher ${req.auth.username} marked attendance ${status} for ${date}.`);
+        void sendAdminPushNotification({
+            title: 'Teacher attendance update',
+            body: `Teacher ${req.auth.username} marked attendance ${status} for ${date}.`,
+            url: '/admin?tab=notifications'
+        });
         const displayStatus = status[0].toUpperCase() + status.slice(1);
         return res.json({ message: `Attendance marked ${displayStatus}.`, attendance });
     } catch (error) {

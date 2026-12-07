@@ -44,6 +44,7 @@
 }
 
 .notifications-refresh,
+.notifications-push-button,
 .notifications-filters button {
   display: inline-flex;
   min-height: 38px;
@@ -64,6 +65,56 @@
 .notifications-refresh:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.notifications-push {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #e5e1f3;
+  border-radius: 12px;
+  background: #f9f8ff;
+}
+
+.notifications-push strong {
+  color: #39374e;
+  font-size: 0.84rem;
+}
+
+.notifications-push p {
+  margin: 4px 0 0;
+  color: #777589;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.notifications-push-button {
+  white-space: nowrap;
+}
+
+.notifications-push-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.notifications-push-button svg {
+  font-size: 1.05rem;
+}
+
+.notifications-push .notifications-error,
+.notifications-push-hint {
+  grid-column: 1 / -1;
+}
+
+.notifications-push .notifications-error {
+  margin: 0;
+}
+
+.notifications-push-hint {
+  margin: 0 !important;
 }
 
 .notifications-refresh svg {
@@ -183,10 +234,24 @@
 }
 
 [data-theme="dark"] .notifications-refresh,
+[data-theme="dark"] .notifications-push-button,
 [data-theme="dark"] .notifications-filters button {
   border-color: #49465a;
   background: #302d3d;
   color: #c4b8ff;
+}
+
+[data-theme="dark"] .notifications-push {
+  border-color: #49465a;
+  background: #302d3d;
+}
+
+[data-theme="dark"] .notifications-push strong {
+  color: #eeedf5;
+}
+
+[data-theme="dark"] .notifications-push p {
+  color: #b7b4c5;
 }
 
 [data-theme="dark"] .notifications-filters button[aria-pressed="true"] {
@@ -201,5 +266,13 @@
 @media (max-width: 520px) {
   .notifications-header {
     flex-direction: column;
+  }
+
+  .notifications-push {
+    grid-template-columns: 1fr;
+  }
+
+  .notifications-push-button {
+    justify-self: start;
   }
 }

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { NotificationsActive, Refresh } from '@mui/icons-material';
+import { NotificationsActive, NotificationsOff, Refresh } from '@mui/icons-material';
 import { apiRequest } from '../api.js';
 import './Notifications.css';
+
+const PUSH_PUBLIC_KEY = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY;
 
 const ADMIN_SOURCES = [
     { key: 'tuitionRequests', path: '/students/tuition-requests' },
@@ -104,10 +106,38 @@ const filters = [
 ];
 
 const Notifications = ({ role }) => {
+    const supportsPush = typeof window !== 'undefined'
+        && Boolean(PUSH_PUBLIC_KEY)
+        && 'serviceWorker' in navigator
+        && 'PushManager' in window
+        && 'Notification' in window;
     const [data, setData] = useState({});
     const [errors, setErrors] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [filter, setFilter] = useState('all');
+    const [pushState, setPushState] = useState(supportsPush ? 'checking' : 'unsupported');
+    const [pushError, setPushError] = useState('');
+
+    useEffect(() => {
+        if (role !== 'admin' || !supportsPush) return undefined;
+
+        let isMounted = true;
+        navigator.serviceWorker.register('/service-worker.js')
+            .then((registration) => registration.pushManager.getSubscription())
+            .then((subscription) => {
+                if (!isMounted) return;
+                setPushState(subscription ? 'enabled' : Notification.permission === 'denied' ? 'denied' : 'disabled');
+            })
+            .catch((error) => {
+                if (!isMounted) return;
+                setPushError(error instanceof Error ? error.message : 'Could not set up notifications on this device.');
+                setPushState('error');
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [role, supportsPush]);
 
     useEffect(() => {
         let isMounted = true;
@@ -172,6 +202,53 @@ const Notifications = ({ role }) => {
         setIsLoading(false);
     }
 
+    async function enablePushNotifications() {
+        setPushError('');
+        setPushState('enabling');
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+                setPushState(permission === 'denied' ? 'denied' : 'disabled');
+                return;
+            }
+
+            const registration = await navigator.serviceWorker.register('/service-worker.js');
+            const existingSubscription = await registration.pushManager.getSubscription();
+            const subscription = existingSubscription || await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: decodeVapidPublicKey(PUSH_PUBLIC_KEY)
+            });
+            await apiRequest('/notifications/push-subscriptions', {
+                method: 'POST',
+                body: JSON.stringify(subscription.toJSON())
+            });
+            setPushState('enabled');
+        } catch (error) {
+            setPushError(error instanceof Error ? error.message : 'Could not enable push notifications.');
+            setPushState('error');
+        }
+    }
+
+    async function disablePushNotifications() {
+        setPushError('');
+        setPushState('disabling');
+        try {
+            const registration = await navigator.serviceWorker.getRegistration('/');
+            const subscription = await registration?.pushManager.getSubscription();
+            if (subscription) {
+                await apiRequest('/notifications/push-subscriptions', {
+                    method: 'DELETE',
+                    body: JSON.stringify({ endpoint: subscription.endpoint })
+                });
+                await subscription.unsubscribe();
+            }
+            setPushState('disabled');
+        } catch (error) {
+            setPushError(error instanceof Error ? error.message : 'Could not disable push notifications.');
+            setPushState('error');
+        }
+    }
+
     return (
         <section className="notifications-panel" aria-labelledby="notifications-heading">
             <header className="notifications-header">
@@ -188,6 +265,33 @@ const Notifications = ({ role }) => {
                     <Refresh /> {isLoading ? 'Refreshing…' : 'Refresh'}
                 </button>
             </header>
+            {role === 'admin' && (
+                <div className="notifications-push">
+                    <div>
+                        <strong>Mobile and browser alerts</strong>
+                        <p>Get a push notification on this device when a new request or message arrives.</p>
+                    </div>
+                    {pushState === 'enabled' || pushState === 'disabling' ? (
+                        <button className="notifications-push-button" type="button" onClick={disablePushNotifications} disabled={pushState === 'disabling'}>
+                            <NotificationsOff /> {pushState === 'disabling' ? 'Disabling…' : 'Disable on this device'}
+                        </button>
+                    ) : (
+                        <button
+                            className="notifications-push-button"
+                            type="button"
+                            onClick={enablePushNotifications}
+                            disabled={['checking', 'enabling', 'disabling', 'unsupported', 'denied'].includes(pushState)}
+                        >
+                            <NotificationsActive />
+                            {pushState === 'checking' ? 'Checking…' : pushState === 'enabling' ? 'Enabling…' : pushState === 'denied' ? 'Allow in browser settings' : 'Enable on this device'}
+                        </button>
+                    )}
+                    {pushState === 'unsupported' && <p className="notifications-push-hint" role="status">Push notifications are unavailable in this browser or not configured for this deployment.</p>}
+                    {pushState === 'denied' && <p className="notifications-push-hint" role="status">Notifications are blocked for this site. Allow them in your browser settings, then try again.</p>}
+                    {pushError && <p className="notifications-error" role="alert">{pushError}</p>}
+                    <p className="notifications-push-hint">On iPhone or iPad, add Garvit to your Home Screen before enabling push alerts.</p>
+                </div>
+            )}
             {role === 'admin' && (
                 <div className="notifications-filters" aria-label="Filter notifications">
                     {filters.map((option) => (
@@ -228,5 +332,12 @@ const Notifications = ({ role }) => {
         </section>
     );
 };
+
+function decodeVapidPublicKey(value) {
+    const padding = '='.repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+}
 
 export default Notifications;
