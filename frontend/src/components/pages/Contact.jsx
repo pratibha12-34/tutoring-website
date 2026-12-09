@@ -143,7 +143,7 @@ const Contact = () => {
                 <h2>Prefer to send us a note?</h2>
                 <p>Contact Swapnil Sir directly by email or phone, or use the enquiry form to start a private conversation.</p>
                 <a className="contact-email-link" href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com <ArrowForward /></a>
-                <a className="contact-email-link" href="https://wa.me/919399051443?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9399051443 on WhatsApp <ArrowForward /></a>
+                <a className="contact-email-link" href="https://wa.me/919479973696?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9479973696 on WhatsApp <ArrowForward /></a>
                 <Link className="contact-email-link" to="#send-enquiry">Write an enquiry <ArrowForward /></Link>
             </article>
         </section>
@@ -236,7 +236,7 @@ const Contact = () => {
             <div className="site-footer-contact" aria-label="Contact Swapnil Sir">
                 <strong>Swapnil Sir</strong>
                 <a href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com</a>
-                <a href="https://wa.me/919399051443?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9399051443 on WhatsApp</a>
+                <a href="https://wa.me/919479973696?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9479973696 on WhatsApp</a>
             </div>
             <p>Small steps. Bright futures.</p>
             <Link to="/about">Get to know Garvit <ArrowForward /></Link>

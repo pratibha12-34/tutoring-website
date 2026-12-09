@@ -123,7 +123,7 @@ const Home = () => {
                 <div className="site-footer-contact" aria-label="Contact Swapnil Sir">
                     <strong>Swapnil Sir</strong>
                     <a href="mailto:Swapnilsir@gmail.com">Swapnilsir@gmail.com</a>
-                    <a href="https://wa.me/919399051443?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9399051443 on WhatsApp</a>
+                    <a href="https://wa.me/919479973696?text=Hello%20Garvit%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener noreferrer">9479973696 on WhatsApp</a>
                 </div>
                 <p>Small steps. Bright futures.</p>
                 <Link to="/login">Your learning space <ArrowForward /></Link>

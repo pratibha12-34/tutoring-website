@@ -1,4 +1,4 @@
-const WHATSAPP_NUMBER = '919399051443';
+const WHATSAPP_NUMBER = '919479973696';
 const WHATSAPP_MESSAGE = 'Hello Garvit, I would like to know more.';
 
 const WhatsAppButton = () => (
